@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.bangiapps.pivotlings'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.bangiapps.pivotlings'
+        minSdk 24
+        targetSdk 36
+        versionCode 30
+        versionName '0.3.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.test' }
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}
+// Keep the Lab build on the same transitive dependencies as the tested APK.
+// Resolve the two multiplatform modules to the Android/JVM artifacts explicitly.
+def labVersions = rootProject.file('gradle/lab-versions.txt').readLines('UTF-8')
+    .findAll { !it.isEmpty() }
+    .collectEntries { line ->
+        def (group, module, version) = line.split(':')
+        [(group + ':' + module): version]
+    }
+configurations.configureEach { c ->
+    if (c.name in ['debugCompileClasspath', 'debugRuntimeClasspath']) {
+        c.resolutionStrategy.eachDependency { dep ->
+            def key = dep.requested.group + ':' + dep.requested.name
+            if (key == 'androidx.collection:collection') {
+                dep.useTarget('androidx.collection:collection-jvm:1.6.0')
+            } else if (key == 'androidx.compose.runtime:runtime-annotation') {
+                dep.useTarget('androidx.compose.runtime:runtime-annotation-android:1.11.4')
+            } else if (labVersions[key]) {
+                dep.useVersion(labVersions[key])
+            }
+        }
+    }
+}

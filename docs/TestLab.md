@@ -1,0 +1,34 @@
+# TestLab raporunu okuma
+
+Test sürümü 0.3.0, olay biçimi 1
+
+## Saklama ve paylaşım
+
+- Ham olaylar bir bölümü yaklaşık 38.000 karakter olan en fazla 40 bölümde saklanır. Depolama sınırında en eski bölüm çıkarılır. Android arka plana geçişte ve oyun ekranı değiştiğinde tampon yazılır. Ani sistem sonlandırmasında son saniyelerin kaybı mümkündür.
+- Kısa rapor, başlık ve JSON özetinden sonra son olayları satır satır verir. Olay metninin bütçesi 27.000 karakterdir. Daha ayrıntılı kayıt için dosya dışa aktarımını kullan.
+- JSON içinde her bölümün kendi açılış kimliği vardır. Ham satırlar sırasıyla açılıştan beri geçen gerçek milisaniye, 60 Hz simülasyon sayacı, olay adı ve değerleri içerir. Kopyada bunların başına açılış kimliği gelir.
+- `observations` alanı mevcut kayıttaki ilk turun sonucunu, ikinci başlangıcı, ilk hareketi, ilk birleşmeyi ve kayıttaki ilk alarmın sonucunu gösterir. İlk turun kaydı silinmişse veya eksikse ilgili değerler boş gelebilir. İlk alarmda yıldız zaten doğru yöndeyse tepki sıfır görünebilir.
+- Günlük, arka plandaki uygulama etkinliğini veya reklam penceresindeki tıklamaları izlemez. Android köprüsü yalnızca reklamın durumunu bildirir.
+
+## Sık kullanılan olaylar
+
+| Olay | Anlam |
+| --- | --- |
+| open, viewport, foreground, background | Açılış, görünüm ve yaşam döngüsü |
+| action, page, note | Düğme komutu, sayfa değişimi ve kullanıcının inceleme işareti |
+| down, drag, up, cancel | Tuval boyutunun binde biri cinsinden parmak konumu ve araç türü |
+| p | Değişen hedef dayanak konumu × 1000 |
+| start | Tur sırası, etap numarası (0 Sonsuz), başlangıç tohumu ve deneme sayısı |
+| state | Puan, dayanak, yük merkezi, açı, karakter sayısı, birleşme, kurtarma, en iyi kombo, alarm, hizalama süresi ve nedeni |
+| drop, merge, align, goal | Düşüş, birleşme, tamamlanan hizalama ve etap hedefi |
+| warn, balance, save, fall | Tehlike başlangıcı, başarılı dengeleme, puanlı kurtarma ve düşüş |
+| perf | Kare sayısı, ortalama FPS, p95 kare süresi, en uzun kare ve 50 ms üstü kare sayısı |
+| pause, resume, restore, abandon | Duraklatma, devam, anlık kayıttan yükleme ve turu bırakma |
+| rewardResult, rescue, adShown | Ödül sonucu, geri dönüş ve tam ekran reklam gösterimi |
+| finish | Sonuç, puan, birleşme, kurtarma, en iyi kombo, yardım bayrağı ve simülasyon süresi |
+| error | Tarayıcı hatası ya da yakalanabilen yerel hata |
+
+## Yorumlama
+
+Aynı turda yeniden canlanma ikinci bir tur başlangıcı sayılmaz. Yardımlı oyun, önceki kayıp sonucu ve sonrasında yeni bir sonuç üretir. Tekil tur sayısı için start olaylarını kullan. Bir gün sonra geri dönme oranı için birden çok oyuncunun ertesi gün gözlemi gerekir. Yalnızca bu cihazdaki ikinci tura geçiş bilgisi böyle bir oran üretmez.
+
