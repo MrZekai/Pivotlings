@@ -1,4 +1,4 @@
-# Android pilotu • 0.3.0 doğrulaması
+# Android pilotu • 0.4.0 doğrulaması
 
 ## Yeniden çalıştırma
 
@@ -7,6 +7,7 @@ JDK 17 ve Android SDK Platform 36 kurulu ortamda Android projesinin kökünden �
 ```powershell
 .\gradlew.bat :app:assembleDebug --rerun-tasks
 node tests/physics.cjs
+node tests/post.cjs
 ```
 
 Arayüz kontrolleri Node.js ve Playwright Core 1.54.2 kullanır. CHROMIUM değişkenini bir Chromium çalıştırılabilir dosyasına ayarla veya Playwright ile uyumlu yerel tarayıcı kurulumunu kullan.
@@ -23,13 +24,25 @@ Testlerin ürettiği yerel görüntüler ve tarayıcı çıktıları Git tarafı
 
 | Kontrol | Gözlem |
 | --- | --- |
-| Android derlemesi | Tüm 34 görev çalıştı. Test paketi API 24 ve üzerini hedefler, targetSdk 36. |
-| Paket kontrolü | v2 imza, ZIP hizalaması ve CRC doğrulandı. 18 oyun dosyası kaynakla bayt bayt eşleşti. |
-| Macera | Üç etap da kontrol betiğiyle geçildi. İlk kartlar, etap kilitleri, skorlar ve yeniden açınca kayıt doğrulandı. |
+| Android derlemesi | 34 görevle çevrimdışı test paketi üretildi. 0.3.0 ile aynı uygulama kimliği ve imza doğrulandı. Test paketi API 24 ve üzerini hedefler, targetSdk 36. |
+| Paket kontrolü | v2 imza, ZIP hizalaması ve CRC doğrulandı. 19 oyun dosyası kaynakla bayt bayt eşleşti. |
+| Macera | Üç etap da kontrol betiğiyle geçildi. Dokunmayla üç teslimat, Altın Pul, finali yeniden oynatma, ilk pulu düşüş ve yeniden açılış sonrasında koruma, 0.3.0 örnek profilinden geçiş doğrulandı. |
 | Sonsuz | 300 koşu, 50 ayrı başlangıç tohumu ve 6 kontrol biçimi. |
 | Dokunma | Gerçek zamanlı Chromium testinde dokunma başlangıcı, sürükleme, bırakma, duraklatma, kare zamanları ve ilk birleşme kaydedildi. |
 | TestLab | 50.000 sürükleme olayıyla 40 bölümlük sınır denendi. En eski 5 bölüm elendi. Son olay ve profil korundu. Kaydı durdurma ve temizleme geçti. |
 | Reklam mantığı | Yerel simülasyon ve sahte Android geri çağrıları ile atlama, ödül alma, yinelenen yanıt, ikinci hakkın engellenmesi, albüm göster/gizle ve geçiş isteği denendi. |
+
+### Macera ve yönlendirme
+
+Sanal işaretçiyi 12, 18, 24, 30, 36, 45, 54 ve 60 adımda bir örnekleyen betik dört farklı sapmayla çalışır. Sapma genlikleri sırasıyla 0, 0,16, 0,28 ve 0,40 fizik birimidir. Her uçuş kendi sabit başlangıç düzenini kullanır. Betik ekrana çizilen hedefin sayısal konumunu okuyabilir. Bu nedenle sonuçlar insan başarısını veya oyunun anlaşılabilirliğini ölçmez.
+
+| Uçuş | Tamamlanan | Aktif simülasyon süresi |
+| --- | --- | --- |
+| İlk mektup | 32/32 | 1,95–2,32 sn |
+| Kaçak kargo | 32/32 | 2,87–6,18 sn |
+| İki pul | 32/32 | 3,38–22,13 sn |
+
+Sabit dokunuşun zarfı kazara tamamlamaması, en sola yapılan hızlı kaydırmanın zarfı alması, dokuz fizik adımlık tolerans, alarmda yarım halkanın sıfırlanması ve tek seferlik rüzgâr provası ayrı test edildi. Mobil görünüm 393 × 873, 873 × 393 ve 320 × 568 CSS pikselinde kontrol edildi.
 
 ### Kontrollü Sonsuz denemeleri
 

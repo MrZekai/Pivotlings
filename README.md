@@ -1,6 +1,6 @@
 # Pivotlings · Bulut Postası
 
-Android test sürümü 0.3.0 • Sürüm kodu 30 • Türkçe
+Android test sürümü 0.4.0 • Sürüm kodu 40 • Türkçe
 
 Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birleşir ve denge değişir. Bir uç kızardığında 1,5 saniyen var. Yıldızı okun gösterdiği tarafa götür ve kısa bir an sabit tut.
 
@@ -8,8 +8,16 @@ Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birl
 
 | Mod | Hedef | Saklanan ilerleme |
 | --- | --- | --- |
-| Macera | Bir dostun altında hizalan, iki birleşme yapıp dışa çık, son etapta iki farklı rengi sırayla dengele. | 3 etap, ilk galibiyetin anı kartı, en iyi süre ve puan, deneme sayıları |
+| Macera | Morbi’nin zarfını al, Misket’in kargosunu rüzgârdan kurtar, Pof için farklı iki dosttan pul al. | 3 teslimat, pul, anı kartları ve tekrar izlenebilir sahneler, etap rekorları ve Altın Pul süresi |
 | Sonsuz | Komboyu büyüt, uçtaki dostlarını son anda kurtar. | En yüksek puan ve kombo, yardımlı tur için ayrı rekor |
+
+İlk uçuşta soldaki zarfı al ve sağdaki halkalı dostun altına gel. 36 fizik adımı boyunca dengede durduğunda pulu basarsın. Aynı dostun altında en fazla dokuz adımlık küçük bir sapma halkayı dondurur. Alarm veya dost değişimi dolumu keser. İkinci uçuşta ilk kaçırdığın kurtarışı bir kez ücretsiz tekrarlarsın. Üçüncü uçuşta kurtarışın ardından tepsi kısa bir süre yavaşlar. Düşersen aldığın ilk pul saklanır.
+
+**Altın Pul** için ilk uçuştan başla ve üç teslimatı sırayla, yeniden denemeden bitir. İkinci etapta ek hak veya son etapta kaydedilmiş pul kullanırsan kartı yine alırsın. Altın Pul süresi yalnızca aktif fizik adımlarını sayar. Albümden kendi süreni geçmeyi deneyebilirsin.
+
+Ana ekranda dört dosttan birine dokun. Oyunda uçağa dokunursan pilot takla atar. Karakter tepkileri ve oyun müziği Web Audio ile üretilir. İkisini ayarlardan ayrı ayrı kapatabilirsin. Albümdeki teslimat animasyonları tekrar izlenebilir.
+
+0.3.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.4.0 teslimatları ayrı takip edilir. Yeni maceraya ilk mektuptan başlanabilir.
 
 Her etap ücretsiz tekrarlanır. İlk galibiyette tepsi açısı, yıldız ve dostların konumları bir kart olarak saklanır. Sonraki rekorlar karttaki ilk anıyı değiştirmez. Tek bir yarım tur saklanır. Farklı bir tura geçmeden önce onay istenir. Cihazdan uygulama verilerini silmek ilerlemeyi de siler.
 
@@ -17,7 +25,7 @@ Oyun fizik simülasyonunu 60 Hz sabit adımla ilerletir. Görüntü yenileme hı
 
 ## Telefonda test
 
-1. **Macera** ile başla. Alttaki sürgüyü hareket ettir, işaretli dostun altında halkayı doldur. Kartı aç ve sonraki etaba geç.
+1. **Macera → İlk mektup** ile başla. Zarfı al, pulu bas ve pilotun tepkisini izle. Sonraki uçuşta rüzgâra dikkat et.
 2. **Sonsuz** turunda alarmı bekle. Bir seferinde hareketsiz kal, bir seferinde uyarı okunu izle.
 3. Tur sırasında **Mola → Kaydet ve çık** yolunu izle. Uygulamayı kapatıp aç ve **Devam et** düğmesini dene.
 4. Beklenmedik bir şey olursa **TestLab → İşaretle** ile ilgili ana işaret koy. **Raporu kopyala** kısa özeti ve son olayları verir. **Tüm kaydı dosyaya al** saklanan ayrıntıları JSON olarak dışa aktarır. Raporları yalnızca güvendiğin kişiye özel olarak gönder.

@@ -1,11 +1,11 @@
 # TestLab raporunu okuma
 
-Test sürümü 0.3.0, olay biçimi 1
+Test sürümü 0.4.0, olay biçimi 1
 
 ## Saklama ve paylaşım
 
 - Ham olaylar bir bölümü yaklaşık 38.000 karakter olan en fazla 40 bölümde saklanır. Depolama sınırında en eski bölüm çıkarılır. Android arka plana geçişte ve oyun ekranı değiştiğinde tampon yazılır. Ani sistem sonlandırmasında son saniyelerin kaybı mümkündür.
-- Kısa rapor, başlık ve JSON özetinden sonra son olayları satır satır verir. Olay metninin bütçesi 27.000 karakterdir. Daha ayrıntılı kayıt için dosya dışa aktarımını kullan.
+- Kısa rapor başlık, bu açılışın kısa Türkçe özeti, tek satırlık JSON ve en son ham olayları içerir. Ham olay metninin bütçesi 3.450 karakterdir. JSON içindeki post dizisinde son 10 tur özeti bulunur. Bu açılışın sayıları telefonda tutulan eski sürüm verilerinden ayrı gösterilir. Daha ayrıntılı kayıt için dosya dışa aktarımını kullan.
 - JSON içinde her bölümün kendi açılış kimliği vardır. Ham satırlar sırasıyla açılıştan beri geçen gerçek milisaniye, 60 Hz simülasyon sayacı, olay adı ve değerleri içerir. Kopyada bunların başına açılış kimliği gelir.
 - `observations` alanı mevcut kayıttaki ilk turun sonucunu, ikinci başlangıcı, ilk hareketi, ilk birleşmeyi ve kayıttaki ilk alarmın sonucunu gösterir. İlk turun kaydı silinmişse veya eksikse ilgili değerler boş gelebilir. İlk alarmda yıldız zaten doğru yöndeyse tepki sıfır görünebilir.
 - Günlük, arka plandaki uygulama etkinliğini veya reklam penceresindeki tıklamaları izlemez. Android köprüsü yalnızca reklamın durumunu bildirir.
@@ -26,9 +26,16 @@ Test sürümü 0.3.0, olay biçimi 1
 | pause, resume, restore, abandon | Duraklatma, devam, anlık kayıttan yükleme ve turu bırakma |
 | rewardResult, rescue, adShown | Ödül sonucu, geri dönüş ve tam ekran reklam gösterimi |
 | finish | Sonuç, puan, birleşme, kurtarma, en iyi kombo, yardım bayrağı ve simülasyon süresi |
+| pickup, practice | Zarfı alma ve ilk kaçırılan rüzgâr alarmını tekrarlama |
+| ringLost | Halkanın bozulma nedeni, önceki dolu adımlar, karakter ve dayanak konumu |
+| zone | Alarm tarafı, hedef bölgesine giriş veya çıkış, alarm adımı ve dayanağın gerçek konumu |
+| runReport | Tur, rota, sonuç, aktif süre, puan, tamamlanan ve taşınan pullar, alarm ve halka özeti |
+| gag, gold | Teslimat sahnesinin son sesine ulaşılması ve üçlü uçuşun toplam adımları |
 | error | Tarayıcı hatası ya da yakalanabilen yerel hata |
 
 ## Yorumlama
+
+Bir hedefin yanında tutulan en yüksek adım sayısı peak içinde yer alır. İlk pul tamamlandığında firstAt yazılır ve peak sonraki pul için sıfırlanır. breaks altında near hedefe uzaklığı, flat fazla eğimi, stop hareketi, side merkez sınırını, switch karakter değişimini, alarm tehlike kesintisini gösterir. entries ve exits sürgü hedefinin uyarı yönünde 2,59 birim sınırını geçişlerini gösterir. Dayanak daha erken denge sağlayabilir. Bu sayılar kayıt açıkken gözlenen süreyi kapsar. paused durumundan kaydedilip tekrar açılan turda ayrıntılı sayaçlar baştan başlar.
 
 Aynı turda yeniden canlanma ikinci bir tur başlangıcı sayılmaz. Yardımlı oyun, önceki kayıp sonucu ve sonrasında yeni bir sonuç üretir. Tekil tur sayısı için start olaylarını kullan. Bir gün sonra geri dönme oranı için birden çok oyuncunun ertesi gün gözlemi gerekir. Yalnızca bu cihazdaki ikinci tura geçiş bilgisi böyle bir oran üretmez.
 

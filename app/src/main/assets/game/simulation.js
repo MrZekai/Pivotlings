@@ -8,7 +8,8 @@ const ease=t=>1-(1-t)*(1-t)
 const V=(x,y)=>new planck.Vec2(x,y)
 const T=Math.PI*2
 class Arena{
-  constructor(onEvent=()=>{},seed=(Math.random()*4294967296)>>>0){
+  constructor(onEvent=()=>{},seed=(Math.random()*4294967296)>>>0,route=-1){
+    this.route=route;this.picked=0;this.defences=0;this.rehearsed=false;this.quietUntil=0;this.wind=0
     this.emit=onEvent
     this.seed=this.rng=seed||13
     this.world=new planck.World({gravity:V(0,16.3),allowSleep:true})
@@ -25,11 +26,16 @@ class Arena{
     this.lastSave=-1e4; this.saves=0
     this.kick=0;this.pairs=[];this.lost=null;this.dead=false
     this.world.on('begin-contact',c=>this.touch(c))
-    for(const [x,k] of [[-3.92,1],[-2.27,0],[-.50,3],[1.55,2],[3.57,0]]){
+    const cast=route===0?[[-2.98,1],[-.96,3],[1.12,0],[3.17,2]]:
+               route===1?[[-3.1,0],[-1.4,2],[.43,1],[2.62,3],[4.32,0]]:
+               [[-3.92,1],[-2.27,0],[-.50,3],[1.55,2],[3.57,0]]
+    for(const [x,k] of cast){
       const o=this.add(k,x,-R[k]-.015,0,0)
       o.grounded=true;o.born=-60
     }
     this.wait=14; this.duration=14; this.next={x:3.40,k:0}
+    if(route===0){this.next={x:1.12,k:0};this.wait=this.duration=32}
+    if(route===1){this.next={x:-3.1,k:0};this.wait=this.duration=22}
     this.plan=[];this.previous=0
   }
   random(){
@@ -147,7 +153,10 @@ class Arena{
     // A weighted beam and rotary damper moderate fast landings and avoid launching the opposite side.
     this.load=torque/(mass+4.4)
     const error=this.load-this.p
-    const target=TILT*Math.tanh(error*(.30+.24*Math.min(1,this.tick/4500)))
+    const soft=this.route===0?(!this.picked?.038:this.tick-this.picked<300?.148:.24):this.route===1?.23:.30
+    // A successful rescue buys a short, visibly calmer surface for the next stamp.
+    const calm=this.route===2&&this.tick<this.quietUntil
+    const target=TILT*Math.tanh(error*(calm?.085:soft+.24*Math.min(1,this.tick/4500)))
     this.av+=((target-this.a)*68-this.av*12)*DT+clamp(this.kick,-.11,.11)
     this.kick=0;this.av=clamp(this.av,-.59,.59)
     const angle=clamp(this.a+this.av*DT,-TILT,TILT)
@@ -190,6 +199,7 @@ class Arena{
         e.time=0;e.spring=0;e.used=false;continue
       }
       if(!e.time&&!e.spring&&d<5.94)continue
+      if(!e.time&&!e.spring&&this.tick<this.quietUntil)continue
       const aligned=(this.p-this.load)*side
       if(!e.time&&!e.spring){
         // A held correction already protects this side. Never ask for an impossible
@@ -219,6 +229,8 @@ class Arena{
       e.steady=holding?e.steady+1:0
       const timely=e.steady>=e.settle||(e.time>WARNING&&e.steady>=3)
       if(!e.used&&correct&&timely&&e.time<=WARNING+1){
+        this.defences++
+        this.quietUntil=this.tick+(this.route===2?140:this.route>=0?97:Math.round(82-42*clamp(this.drops/42,0,1)))
         this.emit('balance',{side,step:e.time,steady:e.steady,needed:e.settle,response:e.reaction})
         // Commit the save on the input tick. The visual rebound may take longer in a crowd.
         if(e.time>=7&&this.tick-this.lastSave>80&&this.saveDrop!==this.drops){
@@ -247,6 +259,11 @@ class Arena{
         if(e.spring)e.spring--
       }
       if(e.time>WARNING){
+        if(this.route===1&&!this.defences&&!this.rehearsed){
+          this.rehearsed=true;e.time=0;e.steady=0;e.used=false
+          this.emit('practice',{side})
+          return
+        }
         if(this.lost)return
         this.lost=o;this.lossTick=this.tick
         const p=o.b.getPosition()
@@ -271,12 +288,23 @@ class Arena{
     }
     if(this.tick-this.lastMerge>159)this.chain=0
     this.tilt()
-    if(--this.wait<=0){
+    if(this.route===0&&!this.picked&&this.p<=pickupX+.53&&this.target<=pickupX+.68){
+      this.picked=this.tick
+      this.emit('pickup',{x:this.p})
+    }
+    // A crosswind is a real force on the outside parcel. It ends on the first defence.
+    if(this.route===1&&!this.defences&&this.tick>58){
+      this.wind=1
+      const far=this.balls.filter(o=>o.grounded).reduce((a,b)=>a&&a.b.getPosition().x>b.b.getPosition().x?a:b,null)
+      if(far)far.b.applyForceToCenter(V(10*MASS[far.k],0),true)
+    }else this.wind=0
+    if((this.route!==0||this.picked)&&--this.wait<=0){
       const {x,y,k}=this.spawnPoint()
       this.add(k,x,y,0,.25)
       this.emit('drop',{x,y,k})
       this.drops++
-      this.duration=this.wait=Math.round(Math.max(51,123-this.drops*1.72))
+      const pace=this.route===0?173:this.route===1?150:123
+      this.duration=this.wait=Math.round(Math.max(51,pace-this.drops*1.72))
       this.next=this.queue()
     }
     this.pairs.length=0
@@ -294,7 +322,7 @@ class Arena{
 
 
 /* Mutate no live Box2D references when taking a checkpoint. */
-const savedFields='tick rng seed drops serial score merges chain bestChain lastMerge a av p target pv load cy lastSave saves kick wait duration next plan previous saveDrop edges'.split(' ')
+const savedFields='tick rng seed drops serial score merges chain bestChain lastMerge a av p target pv load cy lastSave saves kick wait duration next plan previous saveDrop edges route picked defences rehearsed quietUntil wind'.split(' ')
 function checkpoint(m){
   if(!m||m.lost)return null
   const values={}
@@ -316,43 +344,55 @@ function restoreArena(v,emit){
    b.b.setTransform(V(x,y),rot);b.b.setAngularVelocity(omega)
  }
  const copy=JSON.parse(JSON.stringify(v))
- for(const key of savedFields)m[key]=copy[key]
+ for(const key of savedFields)if(copy[key]!==undefined)m[key]=copy[key]
  m.board.setTransform(V(0,m.cy),m.a)
  return m
 }
 const stages=[
- {name:'İlk ışık',desc:'Bir dostun altına gel ve dur',hint:'Yıldızı bir dostun altına kaydır',kind:3,seed:25313,count:1,limit:0,tilt:.135,hold:36},
- {name:'Açık kanat',desc:'2 birleşme yap, dışta hizala',hint:'Ortadaki çizgilerin dışına çık',kind:1,seed:151878,count:1,limit:.96,tilt:.115,hold:36},
- {name:'İki arkadaş',desc:'İki farklı rengi sırayla hizala',hint:'Ortadan uzakta iki renk bul',kind:2,seed:227817,count:2,limit:.96,tilt:.105,hold:36}
+ {name:'İlk mektup',desc:'Zarfı al, bir pul bas',kind:3,seed:25313,count:1,limit:0,tilt:.16,hold:36},
+ {name:'Kaçak kargo',desc:'Kurtar, sonra pul bas',kind:1,seed:151878,count:1,limit:0,tilt:.14,hold:36},
+ {name:'İki pul',desc:'İki farklı dosttan pul al',kind:2,seed:227817,count:2,limit:.96,tilt:.105,hold:36}
 ]
+const pickupX=-1.92
 function newTask(stage){
- return {stage,done:[],held:0,uid:0,at:0,manual:false,closest:null,finished:false,reason:''}
+ return {stage,done:[],held:0,uid:0,at:0,manual:false,closest:null,finished:false,reason:'',lastGood:-1,carry:0}
 }
+// The nine-tick buffer only freezes existing progress on the same actor.
+// Changing actor, entering danger, or leaving the board always clears the ring.
 function alignment(m,t){
  const def=stages[t.stage]
  if(!def||t.finished)return null
  t.closest=null
  const reset=why=>{t.reason=why;t.held=t.uid=0;return null}
  if(m.lost||m.edges.some(e=>e.time>0))return reset('alarm')
+ if(t.stage===0&&!m.picked)return reset('letter')
+ if(t.stage===1&&!m.defences)return reset('gust')
  if(t.at&&m.tick-t.at<48)return reset('next')
  let best=99,found=null
  for(const o of m.balls){
   if(!o.grounded||t.done.includes(o.k))continue
   const p=o.b.getPosition(),z=m.local(p.x,p.y)
   if(-z.y-o.r>.19||Math.abs(p.x)>RANGE+.57||Math.abs(p.x)<def.limit-.27)continue
+  if(t.stage===0&&p.x<.34&&m.tick-m.picked<250)continue
+  if(t.stage===1&&p.x>.05&&m.tick<380)continue
   const distance=Math.abs(p.x-m.p)
   if(distance<best){best=distance;found=o}
  }
  if(!found)return reset('wait')
  t.closest=found.uid
- if(!t.manual||m.tick<65||!m.merges)return reset('move')
- if(t.stage===1&&m.merges<2)return reset('merges')
- if(Math.abs(m.p)<def.limit)return reset('side')
- if(best>.72)return reset('near')
- if(Math.abs(m.a)>def.tilt)return reset('flat')
- if(Math.abs(m.pv)>2.0)return reset('stop')
+ if(!t.manual||m.tick<65||(!m.merges&&t.stage!==1))return reset('move')
+ const gap=why=>{
+   if(t.held&&t.uid===found.uid&&m.tick-t.lastGood<=9){t.reason=why;return null}
+   return reset(why)
+ }
+ if(t.stage===0&&m.tick-m.picked<250&&m.p<.25)return gap('near')
+ if(t.stage===1&&m.tick<380&&m.p>-.15)return gap('near')
+ if(Math.abs(m.p)<def.limit)return gap('side')
+ if(best>(t.stage===0?.85:.72))return gap('near')
+ if(Math.abs(m.a)>def.tilt)return gap('flat')
+ if(Math.abs(m.pv)>2.0)return gap('stop')
  if(t.uid!==found.uid){t.held=0;t.uid=found.uid}
- t.held++;t.reason='hold'
+ t.lastGood=m.tick;t.held++;t.reason='hold'
  if(t.held>=def.hold){
    t.done.push(found.k); t.held=0;t.at=m.tick;t.uid=0
    t.finished=t.done.length===def.count
@@ -360,4 +400,3 @@ function alignment(m,t){
  }
  return null
 }
-

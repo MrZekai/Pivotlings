@@ -69,60 +69,10 @@ function logo(x,y,s){
  shine(x+190*s,y-18*s,16*s,'#ffffca',.1)
  shine(x+203*s,y-1*s,8*s,'#fff9c9')
 }
-function status(m){
- let danger=m.edges.filter(e=>e.time>0).sort((a,b)=>b.time-a.time)[0]
- if(m.lost)return
- const bottom=phone?Math.max(H*.741,Y+2.72*S):H*.862
- if(danger){
-   const f=danger.time/WARNING
-   const side=danger.side
-   const n=.5+.5*Math.sin(20*clock)
-   g.save()
-   const x=side<0?0:W
-   const z=g.createLinearGradient(x,0,x-side*W*.145,0);z.addColorStop(0,'rgba(249,55,61,'+(.105+.2*n)+')');z.addColorStop(1,'#ff452100')
-   rect(0,0,W,H,0,z);g.restore()
-   const u=Math.min(W/375,H/(phone?730:490))
-   at(W/2,bottom,u)
-   rect(-143,-25,286,54,23,'#bd3d54','#fff4d5',4)
-   rect(-140,-23,280,44,21,grad(-20,25,'#ff7162','#ee4458'))
-   const message=danger.hold?'SABİT TUT':side<0?'SOLA KAYDIR':'SAĞA KAYDIR'
-   label(message,-23,0,23,white,'#ab3249',2)
-   label((Math.max(1,Math.ceil((WARNING+1-danger.time)/6))/10).toFixed(1)+'s',86,0,24,white)
-   if(danger.hold){for(let j of [-1,1])line(-108+j*5,-8,-108+j*5,8,white,5)}
-   else for(let j=0;j<2;j++)chevron(-114+j*14,0,.60,side,white,'#c1344c')
-   rect(-117,19,234,5,2,'#b53648')
-   if(f<1)rect(-117,19,234*(1-f),5,2,'#ffed7d')
-   end()
- }else if(task.at&&m.tick-task.at<54&&task.stage>=0){label('BİR RENK DAHA!',W/2,bottom,Math.min(W*.067,H*.045),'#ffe464',ink,5)}else if(banner&&clock-banner.time<1.17){
-   const d=clock-banner.time,u=Math.min(W/390,H/720)*(1+.16*Math.exp(-d*5)*Math.sin(d*18))
-   at(W/2,bottom,u);g.globalAlpha=clamp(5*(1.17-d),0,1)
-   label('SON ANDA!  +25',0,2,30,white,ink,8)
-   label('SON ANDA!  +25',0,0,30,grad(-14,12,'#fff5a9','#ffca45'),ink,5)
-   end()
- }else if(m.chain>1&&task.stage<0){
-   const u=Math.min(W/402,H/793)
-   at(W/2,bottom,u)
-   rect(-88,-19,176,39,20,ink,'#ffffff',3)
-   label('KOMBO',-22,0,21,white)
-   label('×'+m.chain,48,1,29,'#ffde55')
-   const ratio=1-(m.tick-m.lastMerge)/159
-   if(ratio>0)rect(-64,14,128*ratio,4,2,'#ffbf35')
-   end()
- }else if(phone){
-   text(task.stage<0?'Yıldızı kaydır, dengede kal':helpText(),W/2,bottom,Math.min(W*.043,H*.025),'#25546c')
- }
-}
-
-function helpText(){
- if(task.stage<0)return 'Aynı dostları birleştir'
- const def=stages[task.stage]
- if(!task.manual)return 'Yıldızı sağa sola kaydır'
- return ({merges:'Önce iki birleşme · '+Math.min(2,run.merges)+'/2',wait:'Yeni bir arkadaş bekle',move:'Yıldızı bir dostun altına kaydır',hold:'Harika! Sabit tut',side:'Ortadaki taralı alandan çık',near:'Halkalı dostun altına gel',flat:'Tepsiyi biraz düzelt',stop:'Şimdi sabit tut',next:'Başka bir renk seç'})[task.reason]||def.hint
-}
 function hint(m){
  if(task.stage<0||m.lost||m.edges.some(e=>e.time>0)||task.reason==='merges')return
  const def=stages[task.stage],xx=W/2+m.p*S
- const c=m.balls.find(o=>o.uid===task.closest)||(mode==='ready'&&task.stage===0?m.balls.find(o=>o.k===3):null)
+ const c=m.balls.find(o=>o.uid===task.closest)
  if(def.limit){
    const a=def.limit*S
    for(let j=-a;j<a;j+=6)line(W/2+j,Y+1.86*S,W/2+j+3,Y+1.96*S,'#aa634f',2)
@@ -173,78 +123,19 @@ function homeArt(){
   rect(-16,-13,32,25,7,'#ff7450',ink,3);bolt(-3,0,5)
   line(7,-7,9,5,'#fff399',2.7);end()
  }
+ const age=clock-helloAt
+ const hop=k=>k===helloKind&&age<.8&&!reduceMotion?Math.max(0,Math.sin(age*9))*Math.exp(-age*1.8):0
  const jump=reduceMotion?0:Math.max(0,Math.sin(clock*2.15))**5
- creature(1,-100,-42,37,'',6,-.19+.11*bob,0,3)
- creature(3,-18,-63-10*jump,58,'',2,.07+.08*bob,.025*bob)
- creature(0,76,-40,35,'panic',3,.27+bob*.12)
- creature(2,118,-118-6*bob,24,'drop',7,.16*bob)
+ const active=k=>k===helloKind&&age<.8
+ const hello=(k,dx,dy,w,h)=>target('hello'+k,x+dx*b/390,y+dy*b/390,w*b/390,h*b/390)
+ pilot(3,-18,-63-10*jump-35*hop(3),58,active(3)?'joy':'',.07+.08*bob,.025*bob,bob*6)
+ creature(1,-112,-44-49*hop(1),37,active(1)?'joy':'',6,-.19+.11*bob+.6*hop(1),0,3)
+ letter(13,-28-64*hop(3),1.04,-.29+.065*bob+.65*hop(3))
+ hello(3,-18,33,117,131);hello(1,-112,49,82,95)
+ creature(0,76,-40-39*hop(0),35,active(0)?'joy':'panic',3,.27+bob*.12-.76*hop(0))
+ creature(2,118,-118-6*bob-25*hop(2),24,active(2)?'joy':'drop',7,.16*bob+.7*hop(2))
+ hello(0,76,56,75,82);hello(2,118,-22,64,69)
  for(let j=0;j<3;j++)line(131+j*6,-57-j*8,144+j*7,-62-j*10,'#fa9a2c',3)
  end()
  end()
 }
-function dragZone(m){
- if(!phone)return
- const y=H*.858,w=Math.min(W*.81,480),b=Math.min(68,H*.099)
- at(W/2,y)
- rect(-w/2,-b/2+3,w,b,b*.4,'#23678155')
- rect(-w/2,-b/2,w,b,b*.4,'#fff9eaea','#3a617a',2.5)
- rect(-w*.343,-3,w*.686,6,3,'#84bcc0')
- const x=m.target/RANGE*w*.318
- for(let d of [-1,1])chevron(w*.408*d,0,.62,d,'#21bda9','#22667b')
- at(x,0,b/60)
- rect(-32,-19,64,40,17,grad(-20,21,'#73ffe4','#2adbc0','#21b0a7'),ink,2.7)
- for(let j of [-1,1])line(j*21,-5,j*21,5,'#257886',2.7)
- star(0,-1,11,'#fff4a8','#895233',2.2,-.08);end();end()
-}
-function hud(m){
- if(!['playing','ready','paused','over','won','reward'].includes(mode))return
- const u=Math.min(W/392,H/(phone?690:513),1.44),y0=phone?H*.057:Math.max(27,H*.078)
- const r=Math.max(19,22*u),pad=Math.max(13,16*u)
- if(mode==='playing'||mode==='ready'){
-  badgeButton('sound',W-pad-r*3.47,y0,r);badgeButton('pause',W-pad-r,y0,r)
- }
- const ad=task.stage>=0,d=stages[task.stage]
- at(pad,y0,Math.min(1.25,W/392,H/570))
- rect(0,-21,ad?194:186,47,19,'#39809b',ink,2.6)
- rect(0,-24,ad?194:186,46,19,'#fff8df',ink,2.6)
- if(ad){
-  star(23,-2,13,'#ffc946','#b66a31',2)
-  text(String(task.stage+1)+' · '+d.name,44,-4,18,ink,'left',700)
-  text(''+task.done.length+'/'+d.count,169,-3,15,'#007d80')
- }else{
-  star(22,-2,13,'#ffc946','#b66a31',2)
-  label(String(m.score),43,-1,m.score>99999?20:26,ink,null,0,'left')
-  symbol('trophy',111,-2,.67);text(String(assisted?profile.helped:Math.max(profile.best,m.score)),174,-2,14,'#975633','right')
- }
- end()
- if(m.lost)return
- if(phone){
-   const yy=H*.144,size=Math.min(W*.047,H*.029)
-   if(ad){
-    text(d.desc,W/2,yy-3,size,ink)
-    const f=task.held/d.hold,w=W*.37
-    rect(W/2-w/2,yy+size*.87,w,8,4,'#edfdfa','#4192a2',1.5)
-    if(f>0)rect(W/2-w/2+1,yy+size*.87+1,(w-2)*f,6,3,'#11bda3')
-   }else{
-    text(assisted?'Yardımlı tur':'Sonsuz uçuş',W/2,yy-2,size,ink)
-    text('Birleşme  '+m.merges+'     ·     Kurtarış  '+m.saves,W/2,yy+size,size*.72,'#285578')
-   }
- }else{
-   text(ad?d.desc:assisted?'Yardımlı tur':'Sonsuz uçuş',W*.5,y0,Math.min(W*.022,17),ink)
- }
- if(mode==='playing'||mode==='ready'){
-  dragZone(m)
-  if(mode==='ready'){
-   const sy=phone?H*.742:H*.863
-   label('Yıldızı kaydır',W/2,sy,Math.min(W*.074,H*.052,36),ink,white,6,'center','Fredoka',700)
-   if(phone)text(ad?'Halkayı doldurmak için sabit tut':'Sağa veya sola sürükle',W/2,H*.945,Math.min(15,W*.039),'#18516a')
-  }else{
-   status(m)
-   if(phone&&ad){
-    const txt=task.done.length?'Bir renk kaldı':m.merges+' birleşme    ·    '+m.saves+' kurtarış'
-    text(txt,W/2,H*.943,Math.min(15,W*.04),'#1c5168')
-   }else if(!phone&&ad&&!m.edges.some(e=>e.time))text(helpText(),W/2,H*.93,Math.min(W*.019,16),ink)
-  }
- }
-}
-

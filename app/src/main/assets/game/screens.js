@@ -24,10 +24,9 @@ const strip=items=>'<div class="perf">'+items.map(([v,k])=>'<div><strong>'+v+'</
 const duo=(...items)=>'<div class="shelf">'+items.join('')+'</div>'
 const title=(title,top)=>'<div class="ribbon">'+top+'</div><h1>'+title+'</h1>'
 const sname=['Çıtır','Misket','Pof','Morbi','Fıstık','Pembe','Maviş','Kıvılcım','Taç']
-const photos=[
- ['Morbi’nin kartı','İlk kez yıldızı tutturduk. Morbi heyecandan iki kulağını birden oynattı!'],
- ['Misket’in kartı','Kıyıda bir pati, yıldızın üstünde bir pati. Misket yine dengesini buldu.'],
- ['Pof’un kartı','İki dostu birden kadraja aldık. Pof, kulakları fotoğrafa sığsın diye eğildi.']]
+const pending=()=>profile.delivered.findIndex(v=>!v)
+const lettersSent=()=>profile.delivered.filter(Boolean).length
+const progressText=i=>i===2&&profile.partial.length?'1 pul saklandı · 1 kaldı':stages[i].desc
 let toastTimer,labBack='home',lastCard=0,nextStage=null,armedClear=false,mark=false
 const ads={mode:'off',state:'off',reward:false,inter:false,privacy:false,busy:false,last:Date.now(),after:null}
 const modeLabel=()=>task.stage>=0?'Etap '+(task.stage+1)+' · '+stages[task.stage].name:'Sonsuz uçuş'
@@ -35,24 +34,31 @@ function toast(msg){
  const el=$('toast');el.textContent=msg;el.classList.add('show')
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2350)
 }
+const raceTime=t=>(t/60).toFixed(2).replace('.',',')+' sn'
+function goldCaption(){
+ if(profile.goldBest)return 'Altın Pul · '+raceTime(profile.goldBest)+' · Daha hızlı uçabilir misin?'
+ if(profile.express)return 'Altın Pul için '+(profile.express.next+1)+'. uçuşa geç. Tekrar hakkını kullanmadan üç mektubu da ulaştır.'
+ if(lettersSent()===3)return 'Altın Pul için 1. uçuştan başla. Üçünü sırayla, tek denemede bitir.'
+ return 'Yıldızı kaydır, mektupları ulaştır. Her pilotun bir sürprizi var.'
+}
 function homeScreen(){
  const save=profile.suspended
  const cta=(cmd,title,sub,ico,cls)=>btn(cmd,'<span class="round">'+pic(ico)+'</span><span class="words">'+title+'<small>'+sub+'</small></span>'+btnArrow,'cta '+cls)
  return '<div class="home'+(save?' saved':'')+'">'+
  (save?cta('restore','Devam et',save.task.stage<0?'Sonsuz · '+save.arena.score+' puan':'Macera · '+stages[save.task.stage].name,'play','go'):'')+
- cta('map','Macera',profile.unlocked<3?'Etap '+(profile.unlocked+1)+' · '+stages[profile.unlocked].name:'Üç kart tamam · Rekorunu geliştir','map',save?'':'go')+
+ cta('map','Macera',pending()>=0?'Etap '+(pending()+1)+' · '+stages[pending()].name:profile.goldBest?'Altın Pul · '+raceTime(profile.goldBest):'Altın Pul’u kazan','map',save?'':'go')+
  cta('endless','Sonsuz','Rekor '+profile.best+'   ·   Kombo ×'+profile.combo,'loop','aqua')+
  '<div class="bottom">'+btn('album','Albüm'+(profile.newPhoto?'<i class="indicator"></i>':''),'','album')+btn('lab','TestLab','','flask')+btn('settings','Ayarlar','','set')+'</div>'+
  (save?'':'<div class="testtag">TEST SÜRÜMÜ &nbsp; '+version+'</div>')+'</div>'
 }
 function labUI(){
- const d=lab.data(),events=d.pages.flatMap(c=>c.events),fps=events.filter(e=>e[2]==='perf')
+ const d=lab.data(),events=d.pages.filter(c=>c.session===lab.session).flatMap(c=>c.events),fps=events.filter(e=>e[2]==='perf')
  const n=type=>events.filter(e=>e[2]===type).length
  const hz=fps.length?Math.round(fps.reduce((a,e)=>a+e[3],0)/fps.reduce((a,e)=>a+e[3]/e[4],0)):'–'
  const last=fps[fps.length-1],telemetry=last?'Son örnek · '+Math.round(last[5])+' ms p95 · '+last[7]+' uzun kare':'Oyun başladığında kare süreleri ölçülür.'
  return head('PIVOTLINGS  /  '+version,'TestLab','labBack')+
- strip([[n('start'),'Tur'],[n('merge'),'Birleşme'],[n('balance')+'/'+n('warn'),'Kurtarma'],[hz,'Ort. FPS'],[n('fall'),'Düşüş'],[d.rows,'Kayıt']])+
- '<p>'+telemetry+'</p>'+
+ '<div class="ribbon">BU AÇILIŞ</div>'+strip([[n('start'),'Tur'],[n('merge'),'Birleşme'],[n('balance')+'/'+n('warn'),'Kurtarma'],[hz,'Ort. FPS'],[n('fall'),'Düşüş'],[events.length,'Kayıt']])+
+ '<p>'+telemetry+'</p>'+strip([[lettersSent()+'/3','Teslimat'],[n('ringLost'),'Halka kaybı'],[n('gag'),'İzlenen final']])+
  wide('copy','Raporu kopyala','go','copy')+wide('export','Tüm kaydı dosyaya al','aqua','down')+
  '<div class="soft">Kopya, özeti ve son hareketleri içerir. JSON dosyası saklanan tüm olayları içerir. Kayıtlar telefonda kalır. Yer dolunca en eski bölüm silinir.</div>'+
  row('Oyun kaydı','Oyun içi girişler, zamanlama, cihaz modeli, sürüm ve performans.',toggle('record',lab.active))+
@@ -67,27 +73,31 @@ function screenHTML(){
  const st=task?.stage??-1,d=stages[st]
  switch(mode){
  case 'map':
-   return head('BULUT POSTASI','Macera')+'<p>Yıldızı dostların altına kaydır. Her etapta albümüne bir kart ekle.</p><div class="stops">'+stages.map((s,i)=>{
-    const lock=i>profile.unlocked,b=profile.stages[i]
-    return btn('stage'+i,'<span class="stamp">'+ava(s.kind,lock?'silhouette':'')+'</span><span><strong>'+(i+1)+' · '+s.name+'</strong><small>'+(b?'En iyi '+b.best+' puan · '+b.time+' sn':s.desc)+'</small></span><span class="arrow">'+pic(lock?'lock':b?'check':'arrow')+'</span>','stop '+(lock?'':b?'aqua':'go'),'',lock)
-   }).join('')+'</div>'+wide('album','Kart albümü · '+profile.unlocked+'/3','','album')
+   return head('BULUT POSTASI','Macera')+'<p>'+goldCaption()+'</p><div class="stops">'+stages.map((s,i)=>{
+    const lock=i>profile.unlocked,b=profile.delivered[i]?profile.stages[i]:null
+    return btn('stage'+i,'<span class="stamp">'+ava(s.kind,lock?'silhouette':'')+'</span><span><strong>'+(i+1)+' · '+s.name+'</strong><small>'+(b?'Teslim edildi · '+b.best+' puan':progressText(i))+'</small></span><span class="arrow">'+pic(lock?'lock':b?'check':'arrow')+'</span>','stop '+(lock||i>pending()&&!b?'':b?'aqua':'go'),'',lock)
+   }).join('')+'</div>'+wide('album','Teslimatlar · '+lettersSent()+'/3','','album')
  case 'album':
    return head('BULUT POSTASI','Kart albümü')+strip([[profile.unlocked+'/3','Kart'],[profile.best,'Sonsuz rekor'],['×'+profile.combo,'Kombo']])+
-   '<p>Macera etabını bitir, kartına dokun.</p><div class="photos">'+stages.map((s,i)=>btn('photo'+i,ava(s.kind,profile.stages[i]?'':'silhouette')+(profile.stages[i]?sname[s.kind]:pic('lock')),'','',!profile.stages[i])).join('')+'</div>'+
-   '<p style="margin-top:22px">Yardımlı rekor '+profile.helped+' · Toplam kurtarış '+profile.saves+'</p>'+wide('map','Maceraya dön','go','map')
+   '<p>'+lettersSent()+'/3 teslimat · Bir karta dokun.</p><div class="photos">'+stages.map((s,i)=>btn('photo'+i,ava(s.kind,profile.stages[i]?'':'silhouette')+(profile.stages[i]?sname[s.kind]:pic('lock')),'','',!profile.stages[i])).join('')+'</div>'+
+   '<p style="margin-top:22px">'+(lettersSent()===3?goldCaption():'Yardımlı rekor '+profile.helped+' · Toplam kurtarış '+profile.saves)+'</p>'+
+    (lettersSent()===3?wide('stage0',profile.goldBest?'Süreni geliştir':'Altın Pul için uç','go','star'):'')+wide('map','Maceraya dön',lettersSent()===3?'aqua':'go','map')
  case 'photo':
-   return head('ANI KARTI 0'+(lastCard+1),photos[lastCard][0],'album')+'<div class="postcard">'+cardArt(lastCard)+'<b>'+stages[lastCard].name+'</b></div><p>'+photos[lastCard][1]+'</p>'+strip([[profile.stages[lastCard].best,'Rekor'],[profile.stages[lastCard].time+'s','En hızlı'],[profile.attempts[lastCard],'Deneme']])+wide('stage'+lastCard,'Tekrar oyna','aqua','again')
+   return head('ANI KARTI 0'+(lastCard+1),sname[stages[lastCard].kind]+'’'+['nin','in','un'][lastCard]+' kartı','album')+'<div class="postcard">'+cardArt(lastCard)+'<b>'+stages[lastCard].name+'</b></div><p>'+(profile.delivered[lastCard]?stories[lastCard].note:'İlk uçuşun hatırası')+'</p>'+strip([[profile.stages[lastCard].best,'Rekor'],[String(profile.stages[lastCard].time).replace('.',',')+' sn','En hızlı'],[profile.attempts[lastCard],'Deneme']])+(profile.delivered[lastCard]?wide('showGag','Teslimatı izle','go','play'):'')+wide('stage'+lastCard,'Tekrar oyna','aqua','again')+
+    (profile.delivered[lastCard]&&profile.archive[lastCard]?'<div class="postcard"><canvas class="memory" data-card="'+lastCard+'" data-old="1" width="540" height="280"></canvas><b>İlk uçuşun · 0.3.0</b></div>':'')
  case 'lab':return labUI()
  case 'settings':
    return head('PIVOTLINGS','Ayarlar')+
-    row('Sesler','Çarpışmalar ve müzikli tepkiler',toggle('sound',profile.sound))+
+    row('Sesler','Tüm sesler için ana düğme',toggle('sound',profile.sound))+
+    row('Pilot sesleri','Naralar, şaşkınlık ve kahkahalar',toggle('voices',profile.voices))+
+    row('Müzik','Uçuş sırasında çalar',toggle('music',profile.music))+
     row('Titreşim','Kurtarma ve birleşmede kısa tepki',toggle('vibrate',profile.haptic))+
     row('İlerleme','Cihazına kaydedilir. Uygulama verilerini silersen kayıtlar gider.',pic('star'))+
     (ads.privacy?wide('privacy','Gizlilik seçenekleri','','set'):'')+
     wide('lab','TestLab','aqua','flask')+btn('about','Oynanış ve lisanslar','wide clean')
  case 'about':
    return head('SÜRÜM '+version,'Nasıl oynanır?','settings')+
-    '<p>Alttaki yıldızı parmağınla sürükle. Düşen eşler birleşir. Tepsi yatınca yıldızı ağır tarafa götür. Alarm başlarsa oku izle ve dur.</p><p>Macerada halkalı dostun altına gel. Tepsi dengedeyken halkayı doldur. Sonsuzda arka arkaya birleşerek ×5 komboya ulaş.</p>'+
+    '<p>Alttaki yıldızı parmağınla sürükle. Düşen eşler birleşir. Tepsi yatınca yıldızı ağır tarafa götür. Alarm başlarsa oku izle ve dur.</p><p>İlk uçuşta soldan zarfı al. Halkalı dostun altında yıldızı 0,6 saniye sabit tutup pulu bas. İkinci uçuşta kargoyu rüzgârdan kurtar. Üçüncüde iki farklı dost bul. İlk pulun tekrar denediğinde de kalır.</p><p> Sonsuzda arka arkaya birleşerek ×5 komboya ulaş.</p>'+
     '<div class="soft">Oyun ilerlemesi cihazındadır. TestLab yalnız oyun içi hareketlerle teknik verileri tutar. Dışa aktarım senin seçiminle başlar. Google denemesi açılana kadar oyun reklamsızdır.</div>'+wide('licenses','Kullanılan yazılımlar','','album')
  case 'licenses':
    return head('AÇIK KAYNAK','Lisanslar','about')+'<pre id="credits" style="text-align:left;font:12px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere"></pre>'
@@ -97,16 +107,11 @@ function screenHTML(){
    return ava(st>=0?d.kind:2,'medallion','')+title('Mola',modeLabel())+'<p>'+mStat()+'</p>'+
       wide('resume','Devam et','go','play')+wide('suspend','Kaydet ve çık','aqua','home')+
       duo(btn('again','Baştan','clean','again'),btn('lab','TestLab','clean','flask'))
- case 'won':
-   return title(firstPhoto?'Yeni kartın var!':'Etap tamam!',modeLabel())+'<div class="postcard">'+cardArt(st)+'<b>'+photos[st][0]+'</b></div>'+
-     strip([[run.score,'Puan'],[run.merges,'Birleşme'],[run.bestChain+'×','Kombo']])+
-     (st<2?wide('stage'+(st+1),'Sıradaki etap','go','arrow'):wide('album','Albümü gör','go','album'))+
-     duo(btn('again','Tekrar','clean','again'),btn('home','Ana sayfa','clean','home'),btn('lab','TestLab','clean','flask'))
  case 'over': {
    const can=st<0&&!assisted&&!!rescue&&ads.mode!=='off'
-   return ava(run.lost?.k||0,'medallion','panic')+title(high?'Yeni rekor!':'Uçtan kaçtı!',modeLabel())+
-     '<div class="score">'+run.score+'</div>'+strip([[run.merges,'Birleşme'],['×'+run.bestChain,'Kombo'],[run.saves,'Kurtarış']])+
-     '<p>'+lossHint+'</p>'+wide('again',st<0?'Tekrar oyna':'Aynı etabı dene','go','again')+
+   return ava(run.lost?.k||0,'medallion','panic')+title(st===2&&profile.partial.length?'İlk pulun güvende!':high?'Yeni rekor!':'Uçtan kaçtı!',modeLabel())+
+     (st<0?'<div class="score">'+run.score+'</div>':'<p>'+(st===2&&profile.partial.length?'Kalan pul için farklı bir dost bul.':d.desc)+'</p>')+strip([[run.merges,'Birleşme'],['×'+run.bestChain,'Kombo'],[run.saves,'Kurtarış']])+
+     '<p>'+lossHint+'</p>'+wide('again',st<0?'Tekrar oyna':st===2&&profile.partial.length?'Son puldan devam et':'Aynı etabı dene','go','again')+
      (can?wide('reward',ads.mode==='local'?'Yerel deneme · Bir kez kurtar':ads.reward?'Reklam izle · Bir kez kurtar':'Ödül reklamı hazır değil','aqua','play',ads.mode==='demo'&&!ads.reward):'')+
      (can?'<p style="font-size:13px">Son güvenli ana dön. Yardımlı rekor ayrı tutulur.</p>':'')+
      duo(btn('finishHome','Ana sayfa','clean','home'),btn('lab','TestLab','clean','flask'))
@@ -125,7 +130,7 @@ function captureCard(m){
 }
 const cardArt=i=>'<canvas class="memory" data-card="'+i+'" width="540" height="280"></canvas>'
 function drawCard(el){
- const i=+el.dataset.card,v=profile.stages[i].postcard;if(!v)return
+ const i=+el.dataset.card,v=el.dataset.old?profile.archive[i]:profile.stages[i].postcard;if(!v)return
  const old={g,W,H,S,Y,clock}
  g=el.getContext('2d');W=540;H=280;Y=192;clock=1.6
  S=Math.min(39,155/Math.max(3,...v.balls.map(([k,x,y])=>-y+R[k])))
@@ -147,9 +152,21 @@ function paintAvatars(){
   creature(+el.dataset.face,114,163,99,el.dataset.exp,3,-.08);g=old
  }
 }
+function receipt(){
+ const i=currentIsland(),story=stories[i]
+ const replay=mode==='encore',name=sname[story.who]
+ const head=replay?'ALBÜMDEN  ·  0'+(i+1):task.gold?(task.goldRecord?'ALTIN PUL  ·  REKOR':'ALTIN PUL')+'  ·  '+raceTime(task.gold):firstPhoto?'YENİ KART  ·  '+lettersSent()+' / 3':'UÇUŞ 0'+(i+1)+'  ·  TAMAM'
+ const next=i<2?i+1:pending()
+ return '<section class="receipt"><div class="ribbon">'+head+'</div>'+
+  '<h1>'+name+' · '+story.place+'</h1>'+
+  '<div class="results">'+(replay?stages[i].name:run.score+' puan &nbsp; · &nbsp; '+run.merges+' birleşme &nbsp; · &nbsp; ×'+run.bestChain+' kombo')+'</div>'+
+  (replay?wide('photo'+i,'Kartıma dön','aqua','album'):next>=0?wide('stage'+next,'Sıradaki uçuş','go','arrow'):wide('album','Albümü gör','go','album'))+
+  duo(btn('reGag','İzle','','again'),btn('home','Ana sayfa','','home'),btn('lab','TestLab','','flask'))+'</section>'
+}
 function refresh(keep=false){
  const deck=$('deck'),scroll=keep?deck.querySelector('.screen')?.scrollTop||0:0
- const modal=['paused','won','over','reward'].includes(mode)
+ if(sceneMode()){deck.innerHTML=receipt();return}
+ const modal=['paused','over','reward'].includes(mode)
  if(mode==='playing'||mode==='ready'){deck.replaceChildren();return}
  deck.innerHTML=mode==='home'?homeScreen():'<div class="screen '+(modal?'shade':'')+'"><div class="sheet '+(['paused','over'].includes(mode)?'topspace':'')+(mode==='lab'?' lab':'')+'">'+screenHTML()+'</div></div>'
  paintAvatars()
@@ -181,6 +198,24 @@ function command(key){
  if(ads.busy)return
  lab.event('action',key);focusButton=''
  if(key!=='clear')armedClear=false
+ if(key.startsWith('hello')||key==='pilot'){
+  sound.unlock();sound.mute(false)
+  if(key.startsWith('hello')){
+    helloKind=+key.slice(-1);helloAt=clock
+    sound.say(helloKind,['whistle','purr','oh','laugh'][helloKind],true)
+  }
+  else {callPilot('joy',['whistle','purr','oh'][Math.max(0,task.stage)],true);rollAt=clock}
+  return
+ }
+ if(key==='showGag'||key==='reGag'){
+  if(key==='showGag'){if(!profile.delivered[lastCard])return;replayScene=lastCard;page('encore')}
+  showAt=clock;showStep=-1;runTheatre();render();return
+ }
+ if(key==='music'||key==='voices'){
+  profile[key]=!profile[key];commit()
+  if(profile[key]&&key==='voices')sound.say(1,'laugh',true)
+  refresh(true);return
+ }
  if(key==='sound'){
   profile.sound=sound.enabled=!sound.enabled
   if(sound.enabled)sound.unlock()
@@ -193,18 +228,18 @@ function command(key){
  if(key==='endless'){requestStage(-1);return}
  if(key==='replace'){prepare(nextStage);return}
  if(key==='finishHome'){endToHome();return}
- if(key==='suspend'){saveSession();page('home');return}
+ if(key==='suspend'){reportAttempt('suspended');saveSession();entered=false;page('home');return}
  if(key==='lab'){labBack=mode;page('lab');return}
  if(key==='labBack'){page(labBack);return}
  if(key==='vibrate'){profile.haptic=!profile.haptic;buzz(28);commit();refresh();return}
  if(key.startsWith('stage')){requestStage(+key.slice(-1));return}
  if(key.startsWith('photo')){lastCard=+key.slice(-1);page('photo');return}
- if(key==='record'){lab.record();refresh(true);return}
+ if(key==='record'){lab.record();delete task.test;refresh(true);return}
  if(key==='copy'){lab.copy();return}
  if(key==='export'){lab.file();return}
  if(key==='mark'){lab.event('note','user_mark');lab.flush();toast(lab.active?'İşaret eklendi':'Kayıt kapalı');refresh(true);return}
  if(key==='clear'){
-  if(armedClear){lab.clear();armedClear=false;toast('TestLab temizlendi')}
+  if(armedClear){lab.clear();delete task.test;armedClear=false;toast('TestLab temizlendi')}
   else {armedClear=true;toast('Silmek için tekrar dokun')}
   refresh(true);return
  }
@@ -231,6 +266,7 @@ function back(){
  else if(mode==='playing'||mode==='ready')pause()
  else if(mode==='paused')resume()
  else if(mode==='reward')page('over')
+ else if(mode==='encore')page('photo')
  else if(mode==='photo')page('album')
  else if(mode==='about')page('settings')
  else if(mode==='licenses')page('about')

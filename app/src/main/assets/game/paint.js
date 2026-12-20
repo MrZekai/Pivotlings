@@ -120,14 +120,17 @@ function island(x,y,s,side,wind){
  dot(133,77,6,'#e1ac88');dot(119,96,3,'#d99582');end()
 }
 function backdrop(){
+ const locationId=currentIsland()
  const u=Math.min(W/860,H/775)*(phone?1.32:1)
  const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  let seed=594
- rect(0,0,W,H,0,grad(0,H,[0,'#65cee9'],[.24,'#96e5ef'],[.48,'#d0f4e3'],[.71,'#fff1c1'],[1,'#ffcc9b']))
+ if(locationId===1)rect(0,0,W,H,0,grad(0,H,'#fa92a4','#ffcb92','#fff2c8','#a6e2ec','#88bee8'))
+ else if(locationId===2)rect(0,0,W,H,0,grad(0,H,'#6655ad','#9989e0','#aec7f7','#ffe4f9','#be9ede'))
+ else rect(0,0,W,H,0,grad(0,H,[0,'#65cee9'],[.24,'#96e5ef'],[.48,'#d0f4e3'],[.71,'#fff1c1'],[1,'#ffcc9b']))
  at(W*.47,H*.52)
  dot(0,0,H*.94,orb(0,0,H*.94,'#fffcd962','#feffe200'))
  for(let i=0;i<24;i++){g.rotate(.261799);path('M0 0L-50 -1400L105 -1400Z','#fffdeb11')}end()
- for(let n=0;n<54;n++){
+ for(let n=0;n<(locationId===2?120:54);n++){
    const x=r()*W,y=r()*H*.77
    if(n%4===0)shine(x,y,u*(4+r()*6),'#ffffefbf',.04)
    else dot(x,y,u*(.8+2*r()),'#fffde7a6')
@@ -140,6 +143,7 @@ function backdrop(){
  cloud(W*.02,H*.63,u*1.8,.87,-1)
  cloud(W*.945,H*.645,u*1.63,.88)
  cloud(W*.475,H*.71,u*1.46,.57)
+ if(locationId===2)rect(0,0,W,H,0,grad(0,H,'#5031ab31','#ac8ace44','#ffe8d105'))
  for(let i=0;i<7;i++){
    const x=W*(.02+i*.16),y=H*(.63+r()*.115)
    hill(x,y,W*.143,H-y,'#c2e9cf','#ffecbd')

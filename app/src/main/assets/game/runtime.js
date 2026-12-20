@@ -18,7 +18,7 @@ function camera(dt=0){
  }
  top=Math.max(top,-next.y+R[next.k]*1.3+.045)
  const safe=H*(phone?.564:.60)+1.93*baseS
- const clearance=H*(phone?.226:.144)
+ const clearance=H*(phone?.226:task.stage<0?.145:.216)
  const fit=clamp((safe-clearance)/((top+1.93)*baseS),.22,1)
  if(mode==='ready'||dt===0)zoom=fit
  else zoom=mix(zoom,fit,1-Math.exp(-dt*(fit<zoom?11:.36)))
@@ -26,14 +26,24 @@ function camera(dt=0){
 }
 function notify(e,z){
  sound.event(e,z)
+ if(e==='pickup'){
+  stampBurst={at:clock,x:z.x,dest:43,k:-1};sound.rustle(2500,.27,.39)
+  callPilot('joy','hey',true);lab.event('pickup',z.x);buzz(14)
+ }
+ if(e==='practice'){lab.event('practice',z.side);callPilot('panic','oh',true)}
+ if(e==='merge'&&z.chain>1){
+  callPilot('joy',z.chain>2?'laugh':'yes')
+  if(z.chain>=3&&clock-rollAt>1.3)rollAt=clock
+ }
  if(e==='merge'){lab.event('merge',z.k,z.chain,z.pts,z.x,z.y);if(z.chain>1)buzz(14)}
  if(e==='drop')lab.event('drop',z.k,z.x,z.y)
- if(e==='warn'&&z.n===1){lab.event('warn',z.side,z.start,z.needed);buzz(22)}
+ if(e==='warn'&&z.n===1){lab.event('warn',z.side,z.start,z.needed);buzz(22);callPilot('panic','gasp')}
  if(e==='balance')lab.event('balance',z.side,z.step,z.response,z.steady,z.needed)
- if(e==='save'){lab.event('save',z.side,z.pts);buzz(25);profile.saves++}
+ if(e==='save'){lab.event('save',z.side,z.pts);buzz(25);profile.saves++;callPilot('joy','laugh',true)}
  if(e==='fall'){
    lab.event('fall',z.side,z.p,z.target,z.response,z.steady,z.needed,z.held)
-   lossHint=z.held?'Yıldızı biraz daha erken sabitle.':z.response<0?(z.side<0?'Uyarıda sola kaydır.':'Uyarıda sağa kaydır.'):'Yıldızı oka doğru kaydır, sonra dur.'
+   const side=z.side<0?'sola':'sağa'
+   lossHint=z.held?'Doğru yöndeydin! Biraz daha erken dur.':z.target*z.side<.3?'Uç kızarınca '+side+' kaydır ve dur.':z.target*z.side<2.59?'Biraz daha '+side+' git. Kırmızı hedefte dur.':'Kırmızı hedefte parmağını sabit tut.'
    profile.suspended=null;commit();buzz(48)
  }
  if(e==='merge'||e==='save'){
@@ -70,11 +80,11 @@ function notify(e,z){
    }
  }
  if(e==='warn')shake=z.n>70?.044:.025
- if(e==='fall'){shake=.105;sound.rolling(0)}
+ if(e==='fall'){shake=.105;sound.rolling(0);callPilot('panic','bruh',true)}
  if(e==='over')finishRun(false)
 }
 const safeRegion=document.getElementById('safe')
-let insetX=0,insetY=0
+let insetX=0,insetY=0,cachedIsland=-5
 function resize(){
  const box=safeRegion.getBoundingClientRect()
  if(box.width<1||box.height<1)return
@@ -90,7 +100,7 @@ function resize(){
  U=Math.min(W/1350,H/790)
  g=screen;g.setTransform(dpr,0,0,dpr,dpr*insetX,dpr*insetY)
  g.lineCap=g.lineJoin='round'
- sky=makeLayer(W,H,dpr,backdrop)
+ cachedIsland=currentIsland();sky=makeLayer(W,H,dpr,backdrop)
  if(run){camera();render();lab.event('viewport',W,H,dpr)}
 }
 function burst(){
@@ -104,7 +114,7 @@ function burst(){
    if(p.type===1)dot(x,y,r*.79,p.color,white,r*.23)
    if(p.type===2)star(x,y,r,p.color,white,r*.23,t*5)
  }
- for(const p of pops){
+ if(!run.edges.some(e=>e.time>0))for(const p of pops){
    const dt=clock-p.t,f=clamp(dt/.87,0,1)
    const size=Math.max(21,Math.min(49,S*.55))*(.91+.2*Math.sin(f*3))*(1+.1*Math.sin(f*11))
    g.globalAlpha=clamp((1-f)*3,0,1)
@@ -117,15 +127,12 @@ function burst(){
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 function render(){
  hits=[]
+ const island=currentIsland()
+ if(cachedIsland!==island){cachedIsland=island;sky=makeLayer(W,H,dpr,backdrop)}
  g.drawImage(sky,-insetX,-insetY,innerWidth,innerHeight)
- if(!phone){
-  g.save();g.globalAlpha=.91
-  balloon(W*.177+Math.sin(clock*.38)*U*9,H*.263+Math.sin(clock*.83)*U*6,U*.75)
-  g.restore()
- }else{
-  g.save();g.globalAlpha=.76
-  balloon(W*.10,H*.316+4*Math.sin(clock),W/974);g.restore()
- }
+ worldDetails(island)
+ if(sceneMode()&&(mode==='encore'||clock>=showAt)){theatre();return}
+ if(['playing','ready','paused','over','won'].includes(mode))courier(run)
  for(let i=0;i<8;i++){
    const x=(.065+((i*.382+.18)%1)*.86)*W,y=(.243+.273*((i*.621)%1))*H
    shine(x,y,(Math.sin(i+clock*2.7)*3.1+4)*Math.max(.7,U),'#fffdf4dc')
@@ -147,14 +154,16 @@ function release(){
 
 
 function clearEffects(){
+ rollAt=-10;stampBurst=null;actorCue={at:-5,type:''};lastCue=-10
  banner=null;shake=0;spike=0;particles=[];pops=[];lastMark=-3;high=false;prev=performance.now();lag=0;lab.lastP=null
 }
 function prepare(stage){
  if(stage<-1||stage>=stages.length)return
- if(entered&&!run.lost&&!task.finished)lab.event('abandon',task.stage,run.score)
+ if(entered&&!run.lost&&!task.finished){reportAttempt('abandon');lab.event('abandon',task.stage,run.score)}
  const def=stages[stage]
  task=newTask(stage);assisted=false;entered=false;rescue=null;lossHint=''
- run=new Arena(notify,def?.seed)
+ run=new Arena(notify,def?.seed,stage)
+ if(stage===2&&profile.partial.length===1){task.done=[...profile.partial];task.carry=1}
  record=entryBest=def?profile.stages[stage]?.best||0:profile.best
  firstPhoto=false;resumeMode='ready'
  clearEffects();camera();page('ready')
@@ -164,37 +173,61 @@ function start(){
  if(mode!=='ready')return
  if(!entered){
    profile.runs++;entered=true
-   if(task.stage>=0)profile.attempts[task.stage]++
+   if(task.stage>=0){
+    const chain=profile.express
+    task.express=task.stage===0?0:chain?.next===task.stage&&!task.carry?chain.ticks:null
+    profile.express=null
+    profile.attempts[task.stage]++;profile.postalAttempts[task.stage]++
+   }
    lab.event('start',profile.runs,task.stage+1,run.seed,task.stage<0?profile.trials+1:profile.attempts[task.stage])
    if(task.stage<0)rescue=checkpoint(run)
    if(ads.mode==='demo')signalAd('load')
  }
  mode='playing';prev=performance.now();lag=0
  sound.unlock();sound.mute(false);sound.rolling(0);sound.event('start')
+ if(run.tick===0&&task.stage!==0)callPilot('joy','hey')
  saveSession()
+}
+function reportAttempt(outcome){
+ if(!lab.active||!run)return
+ lab.event('runReport',{run:profile.runs,route:task.stage+1,outcome,sec:number(run.tick/60),score:run.score,
+   stamps:task.done.length,carry:task.carry??0,practice:!!run.rehearsed,defences:run.defences,
+   assisted,held:task.held,reason:task.reason,...task.test})
 }
 function finishRun(win){
  if(!entered)return
  const i=task.stage,seconds=number(run.tick/60)
  entered=false;profile.suspended=null
- high=run.score>entryBest
+ high=i<0&&run.score>entryBest
  if(i<0){
    if(assisted)profile.helped=Math.max(run.score,profile.helped)
    else {profile.best=Math.max(run.score,profile.best);profile.combo=Math.max(run.bestChain,profile.combo);profile.trials++}
  }else if(win){
-   const b=profile.stages[i];firstPhoto=!b
-   profile.stages[i]={best:Math.max(b?.best||0,run.score),time:Math.min(b?.time||1e9,seconds),colors:[...task.done],postcard:b?.postcard||captureCard(run)}
+   const b=profile.stages[i];firstPhoto=!profile.delivered[i]
+   profile.delivered[i]=true
+   if(i===2)profile.partial=[]
+   profile.stages[i]={best:Math.max(b?.best||0,run.score),time:Math.min(b?.time||1e9,seconds),colors:[...task.done],postcard:firstPhoto?captureCard(run):b?.postcard||captureCard(run)}
    profile.unlocked=Math.max(profile.unlocked,i+1)
    if(firstPhoto)profile.newPhoto=true
    buzz(42)
-   for(let j=0;j<4;j++)sound.note([450,570,675,900][j],850+j*100,.17,.29,.12*j)
+   if(Number.isFinite(task.express)&&!run.rehearsed&&!task.carry){
+     const ticks=task.express+run.tick
+     if(i===2){
+       task.gold=ticks;task.goldRecord=!profile.goldBest||ticks<profile.goldBest
+       if(task.goldRecord)profile.goldBest=ticks
+       lab.event('gold',ticks,task.goldRecord)
+     }else profile.express={next:i+1,ticks}
+   }
+   showAt=clock+(reduceMotion?0:.57);showStep=-1
  }
+ reportAttempt(win?'won':'fell')
  lab.event('finish',win?'won':'fell',run.score,run.merges,run.saves,run.bestChain,+assisted,seconds)
- commit();page(win?'won':'over')
+ commit();page(win?'won':'over');if(win)runTheatre()
 }
 function saveSession(){
  if(!entered||!run||run.lost||task.finished)return
- profile.suspended={arena:checkpoint(run),task:JSON.parse(JSON.stringify(task)),assisted,rescue:assisted?null:rescue,entryBest}
+ const savedTask=JSON.parse(JSON.stringify(task));delete savedTask.test
+ profile.suspended={arena:checkpoint(run),task:savedTask,assisted,rescue:assisted?null:rescue,entryBest}
  if(task.stage<0){
   if(assisted)profile.helped=Math.max(profile.helped,run.score)
   else {profile.best=Math.max(profile.best,run.score);profile.combo=Math.max(profile.combo,run.bestChain)}
@@ -243,10 +276,30 @@ function stepOnce(){
  lab.trace(run)
  run.step()
  if(run.lost||mode!=='playing')return
+ const held=task.held,uid=task.uid
  const got=alignment(run,task)
+ if(lab.active){
+   const t=task.test??={peak:0,breaks:{},alarmTicks:0,steadyTicks:0,entries:0,exits:0}
+   const edge=run.edges.find(e=>e.time>0)
+   if(edge){
+    t.alarmTicks++;if(edge.hold)t.steadyTicks++
+    const zone=run.target*edge.side>2.59
+    if(zone!==!!t.inside){t[zone?'entries':'exits']++;lab.event('zone',edge.side,+zone,edge.time,run.p)}
+    t.inside=zone
+   }else t.inside=false
+   if(!got&&held&&(!task.held||uid!==task.uid)){
+    const why=task.held?'switch':task.reason
+    t.breaks[why]=(t.breaks[why]||0)+1
+    lab.event('ringLost',why,held,uid,run.p)
+   }
+   t.peak=Math.max(t.peak,got?36:task.held)
+   if(got&&!got.win){t.firstAt=run.tick;t.peak=0}
+ }
  if(got){
   lab.event('align',got.k,got.done,got.x);buzz(28)
-  sound.note(688,1011,.22,.21)
+  sound.stamp()
+  stampBurst={at:clock,x:got.x,dest:task.stage===2&&got.done===1?43:118,k:got.k}
+  if(!got.win&&task.stage===2){profile.partial=[...task.done];callPilot('joy','yes',true)}
   if(got.win){lab.event('goal',task.stage+1);finishRun(true);return}
  }
  if(!assisted&&task.stage<0&&run.tick%45===0&&!run.edges.some(e=>e.time||e.spring)&&Math.abs(run.a)<.12){
@@ -259,6 +312,12 @@ function pointer(e){
  return {x:e.clientX-insetX,y:e.clientY-insetY}
 }
 canvas.addEventListener('pointerdown',e=>{
+ if(mode==='home'&&e.isPrimary&&e.button===0){
+   const {x,y}=pointer(e)
+   const key=cursorHit(x,y)
+   if(key.startsWith('hello'))command(key)
+   return
+ }
  if(!['ready','playing'].includes(mode)||ads.busy)return
  if(e.isPrimary===false||e.button!==0)return
  e.preventDefault()
@@ -338,6 +397,8 @@ if('ResizeObserver'in window)new ResizeObserver(resize).observe(safeRegion)
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 function update(dt){
  if(mode!=='paused')clock+=dt
+ if(sceneMode())runTheatre()
+ if(mode==='playing'&&!run.lost)sound.score(task.stage,run.edges.some(e=>e.time>0))
  if(mode!=='playing')return
  lag+=dt
  while(lag+1e-10>=DT&&mode==='playing'){
@@ -353,7 +414,7 @@ let drawn=0
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden)return
- if(!['playing','ready','home'].includes(mode)&&t-drawn<100)return
+ if(!sceneMode()&&!['playing','ready','home'].includes(mode)&&t-drawn<100)return
  if(mode==='home'&&t-drawn<31)return
  drawn=t
  const ms=Math.max(0,t-prev);prev=t

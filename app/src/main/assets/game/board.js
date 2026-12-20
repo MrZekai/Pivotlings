@@ -104,7 +104,7 @@ function launcher(m){
  if(m.lost)return
  const {x,y,k}=m.spawnPoint(true),r=R[k],ready=mode==='ready',pct=(1-m.wait/m.duration)
  const prevY=Y+S*y
- const cy=Math.max(prevY-(phone?Math.min(H*.105,S*2.7):0),H*(phone?.213:.128)+r*S*1.26)
+ const cy=Math.max(prevY-(phone?Math.min(H*.105,S*2.7):0),H*(phone?.216:task.stage<0?.131:.221)+r*S*1.26)
  const cx=W/2+x*S
  const size=S*r*(ready?1:mix(.55,1,pct))
  let base=Y+S*(m.cy+x*Math.tan(m.a))

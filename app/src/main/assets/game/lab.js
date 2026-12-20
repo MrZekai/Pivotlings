@@ -1,5 +1,5 @@
 /* Offline TestLab v1. Chronological game actions only, no external analytics transport. */
-const version='0.3.0', $=id=>document.getElementById(id)
+const version='0.4.0', $=id=>document.getElementById(id)
 const device=window.Device
 function readJSON(data,fallback){try{return JSON.parse(data)??fallback}catch{return fallback}}
 function localRead(k){try{return localStorage.getItem('pv3.'+k)}catch{return null}}
@@ -15,7 +15,19 @@ try{
  if((nativeSave.time||0)>(rawSave.time||0))rawSave=nativeSave
 }catch{}
 const profile=Object.assign({version,stages:[],best:0,combo:0,helped:0,saves:0,attempts:[0,0,0],
-  runs:0,sound:true,haptic:true,suspended:null,trials:0,lastAd:0,stageSelect:0,unlocked:0},rawSave)
+  runs:0,sound:true,haptic:true,suspended:null,trials:0,lastAd:0,stageSelect:0,unlocked:0,voices:true,music:true,
+  delivered:[false,false,false],postalAttempts:[0,0,0],partial:[],archive:[],express:null,goldBest:0},rawSave)
+// Keep the original three postcards and unlocked stops when upgrading.
+if(rawSave.version==='0.3.0'){
+ profile.archive=profile.stages.map(p=>p?.postcard||null)
+ if(profile.suspended?.task?.stage>=0){
+  const v=profile.suspended
+  v.arena.route=v.task.stage
+  v.arena.defences=v.arena.saves||0
+  v.arena.picked=v.task.stage===0?Math.max(1,v.arena.tick):0
+  v.task.lastGood=-1;v.task.held=0;v.task.uid=0;v.task.carry=0
+ }
+}
 function commit(){
  profile.time=Date.now();profile.version=version
  const value=JSON.stringify(profile)
@@ -104,10 +116,11 @@ const lab={
   const pages=this.pages.map(id=>readJSON(localRead('log.'+id),null)).filter(Boolean)
   const total=pages.reduce((n,p)=>n+p.events.length,0)
   const observations=milestones(pages.flatMap(p=>p.events.map(e=>[p.session,...e])))
-  return {observations,format:'Pivotlings TestLab 1',version,generated:new Date().toISOString(),device:labInfo,
+  const post=pages.flatMap(p=>p.events.filter(e=>e[2]==='runReport').map(e=>e[3])).slice(-10)
+  return {post,observations,format:'Pivotlings TestLab 1',version,generated:new Date().toISOString(),device:labInfo,
     viewport:[innerWidth,innerHeight,number(devicePixelRatio)],pages,rows:total,
     storage:{oldPagesDiscardedThisSession:this.overflow,persistFailures:this.drop,recording:this.active},
-    career:{cleared:profile.unlocked,attempts:profile.attempts,runs:profile.runs,best:profile.best,combo:profile.combo,assisted:profile.helped},
+    career:{goldTicks:profile.goldBest,delivered:profile.delivered,partial:profile.partial,postalAttempts:profile.postalAttempts,cleared:profile.unlocked,attempts:profile.attempts,runs:profile.runs,best:profile.best,combo:profile.combo,assisted:profile.helped},
     schema:{row:'ms since app launch, tick at 60Hz, event, values...',p:'target x * 1000, recorded when changed each physics tick',
       down:'x and y in thousandths of screen, pointer type',up:'x and y in thousandths of screen, pointer type',
       perf:'frames, fps, p95 ms, max ms, frames >50ms',state:'score, pivot, load, angle°, balls, merges, saves, max combo, alarm side and ticks, alignment ticks and reason',
@@ -121,16 +134,18 @@ const lab={
   const perfs=events.filter(e=>e[3]==='perf')
   const sessionRows=events.filter(e=>e[0]===this.session)
   const losses=events.filter(e=>e[3]==='fall').slice(-5)
-  const sizes=[12000,27000,87000],max=sizes[1]
+  const max=3450
   const last=events.slice(-5000);let n=0,i=last.length
   while(i>0&&n+JSON.stringify(last[i-1]).length+1<=max)n+=JSON.stringify(last[--i]).length+1
   const recent=last.slice(i)
   const stats={total:events.length,thisLaunch:sessionRows.length,starts:count('start'),finishes:count('finish'),
     achievements:count('align'),losses:count('fall'),merges:count('merge'),alarms:count('warn'),solved:count('balance'),rebounds:count('save'),
     adShows:count('adShown'),jank:perfs.reduce((a,e)=>a+e[8],0),errors:count('error'),lastLosses:losses}
-  const recentEnds=events.filter(e=>['start','finish','error','rewardResult','resume','restore','goal','note'].includes(e[3])).slice(-28)
+  const recentEnds=events.filter(e=>['start','finish','error','rewardResult','resume','restore','goal','note','pickup','practice','gag'].includes(e[3])).slice(-18)
   const meta={...d,stats,recentEnds,rowsIncluded:recent.length,pages:undefined,schema:{...d.schema,row:'launchEpochMs, '+d.schema.row}}
-  return 'PIVOTLINGS / TESTLAB '+version+'\n'+JSON.stringify(meta)+'\n'+recent.map(e=>JSON.stringify(e)).join('\n')
+  const now=type=>sessionRows.filter(e=>e[3]===type).length
+  const head='Bu açılış · '+now('start')+' başlangıç · '+now('goal')+' teslimat · '+now('fall')+' düşüş · '+now('ringLost')+' halka kaybı · '+now('gag')+' final izlendi'
+  return 'PIVOTLINGS / TESTLAB '+version+'\n'+head+'\n'+JSON.stringify(meta)+'\n'+recent.map(e=>JSON.stringify(e)).join('\n')
  },
  async copy(){
   this.event('copy');const v=this.report()
