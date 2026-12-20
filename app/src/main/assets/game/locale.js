@@ -2,6 +2,32 @@
 const dictionary=new Map((`B U L U T   P O S T A S I|S K Y   M A I L
 BULUT POSTASI|SKY MAIL
 Geri|Back
+Biraz sola|A little left
+Biraz sağa|A little right
+Dengedesin!|Steady!
+Tepsi düzelsin|Let it settle
+Burada dur|Stop here
+Yıldızın ortasını yeşil alanda tut|Keep the star’s center inside the band
+Yerel prova|Local test
+SDK açılamadı|SDK unavailable
+Reklam isteği kapalı|Ads unavailable
+REKLAM TESTİ|TEST ADS
+Yerel|Local
+Geçiş|Break
+Teslimat|Flights
+Üç galibiyette bir. Geçişler en az 90 sn arayla.|Every third win. Breaks are at least 90 seconds apart.
+Google örnekleri internet kullanır. Hazır olmayan reklamın yerine işaretli yerel prova açılır.|Google demos need internet. If unavailable, a labeled local simulation opens.
+Çevrimdışı prova. Google reklamı gösterilmez.|Offline test. No Google ads.
+Yeniden yükle|Reload
+Test reklamı izle|Watch test ad
+Son güvenli ana dön. Bu turda Altın Pul ve rekor yok.|Return to safety. No Gold Stamp or record on this flight.
+Hazırlanıyor…|Preparing…
+Reklam arası|Ad break
+3 teslimat tamam!|3 deliveries complete!
+Bu bir geçiş provası. Google reklamı gösterilmedi.|Local interstitial simulation. No Google ad was shown.
+Kapat ve devam et|Close and continue
+Sırada test reklamı|Test ad before continuing
+Sırada yerel prova|Local test before continuing
 Ana sayfa|Home
 Macera|Adventure
 Sonsuz|Endless
@@ -34,7 +60,7 @@ Alttaki yıldızı parmağınla sürükle. Düşen eşler birleşir. Tepsi yatı
 İlk uçuşta soldan zarfı al. Halkalı dostun altında yıldızı 0,6 saniye sabit tutup pulu bas. İkinci uçuşta kargoyu rüzgârdan kurtar. Üçüncüde iki farklı dost bul. İlk pulun tekrar denediğinde de kalır.|Get the letter on the left. Hold the star under a circled friend for 0.6 seconds to stamp it. Save the cargo in the wind on flight two. Find two different friends on flight three. Keep your first stamp if you fall.
 Sonsuzda arka arkaya birleşerek ×5 komboya ulaş.|Link merges to reach a ×5 combo in Endless.
 Müzik adalarında notaların peşinden git. Her üç uçuşu tekrarsız bitirirsen Altın Pul kazanırsın.|Chase the notes on the music islands. Finish the three flights on each island in a row without retries to earn a Gold Stamp.
-Oyun ilerlemesi cihazındadır. TestLab yalnız oyun içi hareketlerle teknik verileri tutar. Dışa aktarım senin seçiminle başlar. Google denemesi açılana kadar oyun reklamsızdır.|Progress stays on this device. TestLab records in-game actions and technical data. You choose when to export. Ads are off unless Google test ads are enabled.
+Oyun ilerlemesi cihazındadır. TestLab yalnız oyun içi hareketlerle teknik verileri tutar. Dışa aktarım senin seçiminle başlar. Google testi internet kullanır. TestLab üzerinden reklamları kapatabilirsin.|Progress stays on this device. TestLab records in-game actions and technical data. You choose when to export. Google tests use the internet. You can turn ads off in TestLab.
 Kullanılan yazılımlar|Software credits
 AÇIK KAYNAK|OPEN SOURCE
 Lisanslar|Licenses

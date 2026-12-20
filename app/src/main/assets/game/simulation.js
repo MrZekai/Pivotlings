@@ -390,6 +390,9 @@ const routes=[
 for(const [n,[name,desc,kind,sequence,wind]] of routes.entries()){
  stages.push({name,desc,kind,sequence,wind,count:sequence.length,seed:552089+n*182417,hold:24,limit:0})
 }
+// The first balance lesson has a larger hit area. The renderer reads these same limits.
+const balanceLesson=Object.freeze({radius:.90,hold:42,tilt:.079,speed:4.4,grace:18})
+const balanceTour=Object.freeze({radius:.70,hold:54,tilt:.061,speed:3.6,grace:12})
 function verse(m,t){
  const def=stages[t.stage],ix=t.done.length,code=def.sequence[ix]||''
  const age=m.tick-t.at
@@ -402,8 +405,9 @@ function verse(m,t){
     code==='E'?2*side:code==='B'||code==='K'?center:
     code==='O'?2.05*Math.cos((age-5)*.021+ix*1.72):
     code==='M'?1.95*Math.sin(age*.028-ix*1.62):0
- const hold=code==='B'?66:code==='K'?24:code==='W'?1:code==='O'||code==='M'?28:code==='E'?21:26
- return {code,x,hold,reveal,age,ix,side,preview:code==='E'&&m.tick<145,
+ const band=code==='B'?(t.stage===4?balanceLesson:balanceTour):null
+ const hold=band?band.hold:code==='K'?24:code==='W'?1:code==='O'||code==='M'?28:code==='E'?21:26
+ return {code,x,hold,band,reveal,age,ix,side,preview:code==='E'&&m.tick<145,
    waiting:code==='K'&&m.merges<=(t.mergedAt||0),gust:def.wind*(ix%2?-1:1)}
 }
 function concert(m,t){
@@ -413,7 +417,11 @@ function concert(m,t){
  const wait=why=>{t.reason=why;return null}
  if(code==='W'&&v.age>38&&m.defences===(t.protectedAt||0))m.gust=v.gust
  else m.gust=0
- if(danger){t.held=0;return wait('alarm')}
+ if(danger){
+   if(v.band&&t.held)t.protectUntil=m.tick+54
+   else t.held=0
+   return wait('alarm')
+ }
  if(v.preview)return wait('listen')
  if(age<(ix?28:25))return wait('next')
  if(!t.manual)return wait('move')
@@ -422,11 +430,15 @@ function concert(m,t){
  }else{
    if(v.waiting)return wait('pair')
    const moving=code==='O'||code==='M',gap=Math.abs(x-m.p)
-   const correct=gap<=(moving?.85:code==='B'?.56:.69)
-   const calm=code!=='B'||Math.abs(m.a)<.048
-   const stable=!!moving||Math.abs(m.pv)<(code==='B'?3.1:2.5)
+   const correct=gap<=(v.band?.radius??(moving?.85:.69))
+   const calm=!v.band||Math.abs(m.a)<=v.band.tilt
+   const stable=!!moving||Math.abs(m.pv)<(v.band?.speed??2.5)
    if(!correct||!calm||!stable){
-     if(m.tick-t.lastGood>9)t.held=code==='B'||moving?Math.max(0,t.held-1):0
+     if(v.band){
+       // No gain outside the band. A successful save gives time to get back under the load.
+       if(m.tick>(t.protectUntil||0)&&m.tick-t.lastGood>v.band.grace&&m.tick%3===0)
+         t.held=Math.max(0,t.held-1)
+     }else if(m.tick-t.lastGood>9)t.held=moving?Math.max(0,t.held-1):0
      return wait(!correct?'near':!calm?'flat':'stop')
    }
    t.lastGood=m.tick;t.held++
@@ -434,7 +446,7 @@ function concert(m,t){
  }
  t.hand=code==='D'||code==='A'?Math.sign(m.p)||1:t.hand
  t.protectedAt=m.defences;t.mergedAt=m.merges;t.at=m.tick;t.held=0;t.lastGood=-1
- t.reason='next';m.gust=0
+ t.reason='next';t.protectUntil=0;m.gust=0
  const k=(stages[t.stage].kind+ix*2+(t.hand<0?3:0))%9
  t.done.push(k);t.notes=t.notes||[];t.notes.push(Math.round(m.p*10)/10)
  t.finished=t.done.length===stages[t.stage].count

@@ -130,7 +130,14 @@ public final class GameActivity extends Activity {
                 prefs.edit().remove("lastError").apply();return o.toString();
             }catch(Exception e){return "{}";}
         }
-        @JavascriptInterface public void showAd(String cmd){ui.post(()->{if(!destroyed)ads.action(cmd);});}
+        @JavascriptInterface public void showAd(String cmd){
+            long queuedAt=SystemClock.elapsedRealtime();
+            ui.post(()->{
+                if(destroyed)return;
+                try{ads.action(cmd,queuedAt);}
+                catch(RuntimeException e){signal("adError","bridge");signal("ads","error");}
+            });
+        }
         @JavascriptInterface public void exit(){ui.post(()->moveTaskToBack(true));}
         @JavascriptInterface public void save(String value){if(value.length()<300000)prefs.edit().putString("checkpoint",value).apply();}
         @JavascriptInterface public String load(){return prefs.getString("checkpoint","");}

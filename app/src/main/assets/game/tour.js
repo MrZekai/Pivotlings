@@ -49,7 +49,7 @@ function paintedSky(i){
 const recordPlayer={
  n:0,volume:0,playing:-1,bad:0,audio:null,suspended:false,
  set(n,volume){
-   if(!profile.sound||!profile.music||this.suspended||document.hidden){n=volume=0}
+   if(!profile.sound||!profile.music||this.suspended||document.hidden||ads.busy){n=volume=0}
    if(this.n===n&&volume===this.volume)return
    this.n=n;this.volume=volume
    if(device?.track){device.track(n,volume);return}
@@ -96,7 +96,7 @@ function routeMenu(){
  return head('BULUT POSTASI    ·    '+lettersSent()+' / 12','Macera')+bannerArt(w,'ADA 0'+(w+1))+
   worldNav(w)+'<div class="stops">'+stages.slice(base,base+3).map((s,k)=>{
     const i=base+k,lock=i>profile.unlocked,got=profile.delivered[i],b=profile.stages[i]
-    return btn('stage'+i,'<span class="stamp">'+ava(s.kind,lock?'silhouette':'')+'</span><span><strong>'+(i+1)+' · '+s.name+'</strong><small>'+(got?'✓  '+raceTime(b.time*60)+' · '+b.best+' puan':progressText(i))+'</small></span><span class="arrow">'+pic(lock?'lock':got?'check':'arrow')+'</span>','stop '+(lock?'':got?'aqua':'go'),'',lock)
+    return btn('stage'+i,'<span class="stamp">'+ava(s.kind,lock?'silhouette':'')+'</span><span><strong>'+(i+1)+' · '+s.name+'</strong><small>'+(got?b.assistedOnly?'✓  '+localized('Yardımlı tur'):'✓  '+raceTime(b.time*60)+' · '+b.best+' puan':progressText(i))+'</small></span><span class="arrow">'+pic(lock?'lock':got?'check':'arrow')+'</span>','stop '+(lock?'':got?'aqua':'go'),'',lock)
    }).join('')+'</div><p class="route-tip">'+tip+'</p>'+duo(btn('album','Albüm','','album'),btn('radio','Radyo','','music'))
 }
 function albumMenu(){
@@ -164,7 +164,11 @@ function musicJob(m){
  let advice='Işığı yakala',aim=x,dual=false
  if(code==='D'){advice='Bir taraf seç';dual=true}
  if(code==='A')advice=aim<0?'Şimdi sola':'Şimdi sağa'
- if(code==='B')advice='Yükü takip et'
+ if(code==='B'){
+   const dx=x-m.p
+   advice=Math.abs(dx)>v.band.radius?(dx<0?'Biraz sola':'Biraz sağa'):
+      task.reason==='hold'?'Dengedesin!':task.reason==='flat'?'Tepsi düzelsin':'Burada dur'
+ }
  if(code==='W'){advice='Kırmızıyı bekle';aim=null}
  if(code==='E'){
    advice=preview?'Sırayı hatırla':reveal?['Sola git','Sağa git','Ortaya gel'][v.ix]:'Sıra sende'
@@ -205,7 +209,7 @@ function playCue(m,j){
 function songFeedback(m,j){
  if(!phone||j.a||m.lost)return
  const v=j.v
- const sub=v.code==='E'?(v.preview?'Sol   ·   Sağ   ·   Orta':'Yıldız ortayı gösterir'):v.code==='D'?'Seçtiğin ses melodiyi değiştirir':v.code==='B'?'Tepsi düzken çubuk dolar':v.code==='W'?'Uç kızarınca oku izle':v.code==='K'?'Birleşince zili dengele':v.code==='O'||v.code==='M'?'Hareket eden bölgenin içinde kal':'Hedefin üzerinde kısa bir an dur'
+ const sub=v.code==='E'?(v.preview?'Sol   ·   Sağ   ·   Orta':'Yıldız ortayı gösterir'):v.code==='D'?'Seçtiğin ses melodiyi değiştirir':v.code==='B'?'Yıldızın ortasını yeşil alanda tut':v.code==='W'?'Uç kızarınca oku izle':v.code==='K'?'Birleşince zili dengele':v.code==='O'||v.code==='M'?'Hareket eden bölgenin içinde kal':'Hedefin üzerinde kısa bir an dur'
  text(sub,W/2,H*.945,Math.min(W*.038,15),'#174960')
 }
 function musicNote(x,y,s,c,rot=0){

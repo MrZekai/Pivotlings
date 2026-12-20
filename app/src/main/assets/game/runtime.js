@@ -180,7 +180,7 @@ function start(){
     profile.attempts[task.stage]++;profile.postalAttempts[task.stage]++
    }
    lab.event('start',profile.runs,task.stage+1,run.seed,task.stage<0?profile.trials+1:profile.attempts[task.stage])
-   if(task.stage<0)rescue=checkpoint(run)
+   rememberSafe()
    if(ads.mode==='demo')signalAd('load')
  }
  mode='playing';prev=performance.now();lag=0
@@ -207,11 +207,18 @@ function finishRun(win){
    profile.delivered[i]=true;profile.recentDisc=i;zonePage=chapter(i)
    if(task.notes?.length){profile.variants[i]=task.notes;lab.event('melody',i+1,task.notes)}
    if(i===2)profile.partial=[]
-   profile.stages[i]={best:Math.max(b?.best||0,run.score),time:Math.min(b?.time||1e9,seconds),colors:[...task.done],postcard:firstPhoto?captureCard(run):b?.postcard||captureCard(run)}
+   if(assisted)profile.practiceBests[i]=Math.max(profile.practiceBests[i]||0,run.score)
+   const assistedOnly=assisted&&(!b||!!b.assistedOnly)
+   const clean=!assisted&&b&&!b.assistedOnly
+   profile.stages[i]={assistedOnly,best:assisted?(b?.best||0):Math.max(clean?b.best:0,run.score),
+      time:assisted?(b?.time||seconds):Math.min(clean?b.time:1e9,seconds),
+      colors:[...task.done],postcard:firstPhoto?captureCard(run):b?.postcard||captureCard(run)}
    profile.unlocked=Math.max(profile.unlocked,i+1)
    if(firstPhoto)profile.newPhoto=true
    buzz(42)
-   if(Number.isFinite(task.express)&&!run.rehearsed&&!task.carry){
+   recordDelivery()
+   task.breakOffer=offerBreak()
+   if(!assisted&&Number.isFinite(task.express)&&!run.rehearsed&&!task.carry){
      const ticks=task.express+run.tick
      if(i%3===2){
        const w=chapter(i)
@@ -226,6 +233,14 @@ function finishRun(win){
  reportAttempt(win?'won':'fell')
  lab.event('finish',win?'won':'fell',run.score,run.merges,run.saves,run.bestChain,+assisted,seconds)
  commit();page(win?'won':'over');if(win)runTheatre()
+}
+// Store the task and its matching physical frame as a pair, including notes and the chosen hand.
+function rememberSafe(){
+ if(assisted||run.lost||task.finished||run.edges.some(e=>e.time>0))return
+ const snap=checkpoint(run)
+ if(!snap)return
+ const {test,closest,...mission}=task
+ rescue={arena:snap,task:JSON.parse(JSON.stringify({...mission,closest:null,express:null}))}
 }
 function saveSession(){
  if(!entered||!run||run.lost||task.finished)return
@@ -242,7 +257,10 @@ function restore(){
  if(!v)return
  try{
   run=restoreArena(v.arena,notify);task=JSON.parse(JSON.stringify(v.task))
-  assisted=v.assisted;rescue=v.rescue;entryBest=v.entryBest;entered=true
+  assisted=v.assisted
+  rescue=v.rescue?.arena?v.rescue:v.rescue&&task.stage<0?{arena:v.rescue,task:newTask(-1)}:null
+  entryBest=v.entryBest;entered=true
+  if(!assisted&&!rescue&&!run.edges.some(e=>e.time))rememberSafe()
   clearEffects();camera();lab.event('restore',run.tick,task.stage,run.score)
   page('ready')
  }catch{
@@ -251,13 +269,15 @@ function restore(){
  }
 }
 function revive(){
- if(assisted||task.stage!==-1||!rescue)return
- const v=rescue;rescue=null
- try{run=restoreArena(v,notify)}catch{toast('Bu tur geri yüklenemedi');page('over');return}
- assisted=true;entered=true;entryBest=profile.helped
- task=newTask(-1)
+ if(assisted||!rescue||rescue.task.stage!==task.stage){page('over');return}
+ const v=rescue
+ try{run=restoreArena(v.arena,notify)}catch{rescue=null;toast('Bu tur geri yüklenemedi');page('over');return}
+ rescue=null;assisted=true;entered=true;lossHint=''
+ task=v.task;task.express=null
+ if(task.stage<0)entryBest=profile.helped
+ run.quietUntil=Math.max(run.quietUntil||0,run.tick+105)
  clearEffects();camera();saveSession()
- page('ready');lab.event('rescue',run.score);toast('Tek kurtarma kullanıldı · Kaydırarak başla')
+ page('ready');lab.event('rescue',run.score,task.stage+1,task.done.length,run.tick);toast('Tek kurtarma kullanıldı · Kaydırarak başla')
 }
 function pause(automatic=false){
  if((mode!=='playing'&&mode!=='ready')||run.lost)return
@@ -290,6 +310,18 @@ function stepOnce(){
     if(zone!==!!t.inside){t[zone?'entries':'exits']++;lab.event('zone',edge.side,+zone,edge.time,run.p)}
     t.inside=zone
    }else t.inside=false
+   if(task.stage>=3&&stages[task.stage].sequence[task.done.length]==='B'&&!got){
+     const v=verse(run,task)
+     let b=t.balance
+     if(!b||b.ix!==task.done.length)b=t.balance={ix:task.done.length,peak:0,need:v.hold,paused:0,outside:0,tilted:0,fast:0,valid:0}
+     b.peak=Math.max(b.peak,task.held)
+     const field={alarm:'paused',near:'outside',flat:'tilted',stop:'fast',hold:'valid'}[task.reason]
+     if(field)b[field]++
+   }
+   if(got?.code==='B'){
+     lab.event('balanceNote',task.stage+1,got.done,t.balance?.need,run.tick,t.balance)
+     t.balance=null
+   }
    if(!got&&held&&(!task.held||uid!==task.uid)){
     const why=task.held?'switch':task.reason
     t.breaks[why]=(t.breaks[why]||0)+1
@@ -305,8 +337,8 @@ function stepOnce(){
   if(!got.win&&task.stage===2){profile.partial=[...task.done];callPilot('joy','yes',true)}
   if(got.win){lab.event('goal',task.stage+1);finishRun(true);return}
  }
- if(!assisted&&task.stage<0&&run.tick%45===0&&!run.edges.some(e=>e.time||e.spring)&&Math.abs(run.a)<.12){
-   rescue=checkpoint(run)
+ if(!assisted&&(got||run.tick%45===0&&!run.edges.some(e=>e.time||e.spring)&&Math.abs(run.a)<.12)){
+   rememberSafe()
  }
  if(run.tick%120===0||got)saveSession()
 }
@@ -401,6 +433,7 @@ window.addEventListener('resize',resize)
 if('ResizeObserver'in window)new ResizeObserver(resize).observe(safeRegion)
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 function update(dt){
+ if(ads.busy)return
  if(mode!=='paused')clock+=dt
  if(sceneMode())runTheatre()
  recordPlayer.sync()
@@ -430,7 +463,7 @@ function frame(t){
 function init(){
  run=new Arena(notify)
  lab.event('open',version,profile.runs,profile.unlocked,!!profile.suspended)
- resize();page('home');prev=performance.now()
+ resize();page('home');prev=performance.now();startAdTest()
  if(labInfo.error)lab.event('error',labInfo.error)
  document.fonts.ready.then(()=>{if(run)render()})
  requestAnimationFrame(frame)

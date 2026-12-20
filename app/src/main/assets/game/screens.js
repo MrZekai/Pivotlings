@@ -29,7 +29,6 @@ const pending=()=>profile.delivered.findIndex(v=>!v)
 const lettersSent=()=>profile.delivered.filter(Boolean).length
 const progressText=i=>i===2&&profile.partial.length?'1 pul saklandı · 1 kaldı':stages[i].desc
 let toastTimer,labBack='home',lastCard=0,nextStage=null,armedClear=false,mark=false
-const ads={mode:'off',state:'off',reward:false,inter:false,privacy:false,busy:false,last:Date.now(),after:null}
 const modeLabel=()=>task.stage>=0?'Etap '+(task.stage+1)+' · '+stages[task.stage].name:'Sonsuz uçuş'
 function toast(msg){
  const el=$('toast');el.textContent=localized(msg);el.classList.add('show')
@@ -57,8 +56,7 @@ function labUI(){
  wide('copy','Raporu kopyala','go','copy')+wide('export','Tüm kaydı dosyaya al','aqua','down')+
  '<div class="soft">Kopya, özeti ve son hareketleri içerir. JSON dosyası saklanan tüm olayları içerir. Kayıtlar telefonda kalır. Yer dolunca en eski bölüm silinir.</div>'+
  row('Oyun kaydı','Oyun içi girişler, zamanlama, cihaz modeli, sürüm ve performans.',toggle('record',lab.active))+
- row('Test reklamı','Sırayla dokun. Yerel deneme çevrimdışı çalışır. Google testi internet kullanır.',btn('admode',ads.mode==='off'?'Kapalı':ads.mode==='demo'?'Google':'Yerel',ads.mode==='off'?'':'chosen'))+
- (ads.mode==='demo'?'<p>Google denemesi · '+({off:'Beklemede',ready:'SDK hazır',consent:'İzin durumu kontrol ediliyor',consent_error:'İzin bilgisi alınamadı'}[ads.state]||'Beklemede')+'<br>Ödül '+(ads.reward?'hazır':'bekliyor')+' · Geçiş '+(ads.inter?'hazır':'bekliyor')+'</p>':'')+
+ showAdPanel()+
  (ads.privacy?wide('privacy','Gizlilik seçenekleri','','set'):'')+
  row('Tanı işareti','Son hareketlere bir inceleme noktası ekle.',btn('mark','İşaretle','','flag'))+
  row('Kayıt alanı','En fazla 40 kayıt bölümü. İlerleme korunur.',btn('clear',armedClear?'Silinsin mi?':'Temizle'))+
@@ -71,7 +69,7 @@ function screenHTML(){
  case 'album':return albumMenu()
  case 'radio':return radioMenu()
  case 'photo':
-   return head('ANI KARTI '+(lastCard+1),sname[stages[lastCard].kind]+' · '+stories[lastCard].place,'album')+'<div class="postcard">'+cardArt(lastCard)+'<b>'+stages[lastCard].name+'</b></div><p>'+(profile.delivered[lastCard]?stories[lastCard].note:'İlk uçuşun hatırası')+'</p>'+strip([[profile.stages[lastCard].best,'Rekor'],[String(profile.stages[lastCard].time).replace('.',',')+' sn','En hızlı'],[profile.attempts[lastCard],'Deneme']])+(profile.variants[lastCard]?.length?wide('myTune','Melodimi çal','','music'):'')+(profile.delivered[lastCard]?wide('showGag','Teslimatı izle','go','play'):'')+wide('stage'+lastCard,'Tekrar oyna','aqua','again')+
+   return head('ANI KARTI '+(lastCard+1),sname[stages[lastCard].kind]+' · '+stories[lastCard].place,'album')+'<div class="postcard">'+cardArt(lastCard)+'<b>'+stages[lastCard].name+'</b></div><p>'+(profile.delivered[lastCard]?stories[lastCard].note:'İlk uçuşun hatırası')+'</p>'+strip([[profile.stages[lastCard].best,'Rekor'],[String(profile.stages[lastCard].time).replace('.',',')+' sn',profile.stages[lastCard].assistedOnly?'Yardımlı tur':'En hızlı'],[profile.attempts[lastCard],'Deneme']])+(profile.variants[lastCard]?.length?wide('myTune','Melodimi çal','','music'):'')+(profile.delivered[lastCard]?wide('showGag','Teslimatı izle','go','play'):'')+wide('stage'+lastCard,'Tekrar oyna','aqua','again')+
     (profile.delivered[lastCard]&&profile.archive[lastCard]?'<div class="postcard"><canvas class="memory" data-card="'+lastCard+'" data-old="1" width="540" height="280"></canvas><b>İlk uçuşun · 0.3.0</b></div>':'')
  case 'lab':return labUI()
  case 'settings':
@@ -87,7 +85,7 @@ function screenHTML(){
  case 'about':
    return head('SÜRÜM '+version,'Nasıl oynanır?','settings')+
     '<p>Alttaki yıldızı parmağınla sürükle. Düşen eşler birleşir. Tepsi yatınca yıldızı ağır tarafa götür. Alarm başlarsa oku izle ve dur.</p><p>İlk uçuşta soldan zarfı al. Halkalı dostun altında yıldızı 0,6 saniye sabit tutup pulu bas. İkinci uçuşta kargoyu rüzgârdan kurtar. Üçüncüde iki farklı dost bul. İlk pulun tekrar denediğinde de kalır.</p><p>Müzik adalarında notaların peşinden git. Her üç uçuşu tekrarsız bitirirsen Altın Pul kazanırsın.</p><p>Sonsuzda arka arkaya birleşerek ×5 komboya ulaş.</p>'+
-    '<div class="soft">Oyun ilerlemesi cihazındadır. TestLab yalnız oyun içi hareketlerle teknik verileri tutar. Dışa aktarım senin seçiminle başlar. Google denemesi açılana kadar oyun reklamsızdır.</div>'+wide('licenses','Kullanılan yazılımlar','','album')
+    '<div class="soft">Oyun ilerlemesi cihazındadır. TestLab yalnız oyun içi hareketlerle teknik verileri tutar. Dışa aktarım senin seçiminle başlar. Google testi internet kullanır. TestLab üzerinden reklamları kapatabilirsin.</div>'+wide('licenses','Kullanılan yazılımlar','','album')
  case 'licenses':
    return head('AÇIK KAYNAK','Lisanslar','about')+'<pre id="credits" style="text-align:left;font:12px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere"></pre>'
  case 'confirmStart':
@@ -97,14 +95,22 @@ function screenHTML(){
       wide('resume','Devam et','go','play')+wide('suspend','Kaydet ve çık','aqua','home')+
       duo(btn('again','Baştan','clean','again'),btn('lab','TestLab','clean','flask'))
  case 'over': {
-   const can=st<0&&!assisted&&!!rescue&&ads.mode!=='off'
+   const can=canRescue()
+   const live=ads.mode==='demo'&&ads.reward
+   const help=st<0?'Son güvenli ana dön. Yardımlı rekor ayrı tutulur.':'Son güvenli ana dön. Bu turda Altın Pul ve rekor yok.'
+   const adLabel=live?'Test reklamı izle':'Yerel prova'
    return ava(run.lost?.k||0,'medallion','panic')+title(st===2&&profile.partial.length?'İlk pulun güvende!':high?'Yeni rekor!':'Uçtan kaçtı!',modeLabel())+
      (st<0?'<div class="score">'+run.score+'</div>':'<p>'+(st===2&&profile.partial.length?'Kalan pul için farklı bir dost bul.':d.desc)+'</p>')+strip([[run.merges,'Birleşme'],['×'+run.bestChain,'Kombo'],[run.saves,'Kurtarış']])+
      '<p>'+lossHint+'</p>'+wide('again',st<0?'Tekrar oyna':st===2&&profile.partial.length?'Son puldan devam et':'Aynı etabı dene','go','again')+
-     (can?wide('reward',ads.mode==='local'?'Yerel deneme · Bir kez kurtar':ads.reward?'Reklam izle · Bir kez kurtar':'Ödül reklamı hazır değil','aqua','play',ads.mode==='demo'&&!ads.reward):'')+
-     (can?'<p style="font-size:13px">Son güvenli ana dön. Yardımlı rekor ayrı tutulur.</p>':'')+
+     (can?wide('reward',adLabel+' · Bir kez kurtar','aqua saveOffer','play')+'<p class="saveHelp">'+help+'</p>':'')+
      duo(btn('finishHome','Ana sayfa','clean','home'),btn('lab','TestLab','clean','flask'))
  }
+ case 'adWait':
+   return title('Test reklamı','GOOGLE ADMOB')+'<p>Hazırlanıyor…</p>'
+ case 'inter':
+   return title('Reklam arası','YEREL TEST · REKLAMSIZ')+
+     '<div class="breakticket">'+ava(3,'medallion','joy')+'<strong>3 teslimat tamam!</strong></div>'+
+     '<p>Bu bir geçiş provası. Google reklamı gösterilmedi.</p>'+wide('closeInter','Kapat ve devam et','go','arrow')
  case 'reward':
    return title('Kurtarma denemesi','YEREL TEST · REKLAMSIZ')+'<p>Bu ekran reklam sonucunu taklit eder. Ödülü seçersen son güvenli dizilime dönersin. Bir turda yalnızca bir kez kullanılabilir.</p>'+wide('simulate','Ödülü ver ve dön','go','check')+wide('skip','Vazgeç','clean','back')
  }
@@ -149,13 +155,14 @@ function receipt(){
  return '<section class="receipt"><div class="ribbon">'+head+'</div>'+
   '<h1>'+name+' · '+story.place+'</h1>'+
   '<div class="results">'+(replay?stages[i].name:run.score+' puan &nbsp; · &nbsp; '+run.merges+' birleşme &nbsp; · &nbsp; ×'+run.bestChain+' kombo')+'</div>'+
+  (canBreak()?'<div class="breakInfo">'+(task.breakOffer==='google'?'Sırada test reklamı':'Sırada yerel prova')+'</div>':'')+
   (replay?wide('photo'+i,'Kartıma dön','aqua','album'):next>=0?wide('stage'+next,'Sıradaki uçuş','go','arrow'):wide('album','Albümü gör','go','album'))+
   duo(btn('reGag','İzle','','again'),btn('home','Ana sayfa','','home'),next<0?btn('radio','Radyo','','music'):btn('album','Albüm','','album'))+'</section>'
 }
 function refresh(keep=false){
  const deck=$('deck'),scroll=keep?deck.querySelector('.screen')?.scrollTop||0:0
  if(sceneMode()){deck.innerHTML=receipt();translateMenu(deck);return}
- const modal=['paused','over','reward'].includes(mode)
+ const modal=['paused','over','reward','inter','adWait'].includes(mode)
  if(mode==='playing'||mode==='ready'){deck.replaceChildren();return}
  deck.innerHTML=mode==='home'?homeScreen():'<div class="screen '+(modal?'shade':'')+'"><div class="sheet '+(['paused','over'].includes(mode)?'topspace':'')+(mode==='lab'?' lab':'')+'">'+screenHTML()+'</div></div>'
  translateMenu(deck);paintAvatars()
@@ -168,7 +175,7 @@ function page(next){
  if(mode==='home'&&(next==='map'||next==='album'))zonePage=tourStart()
  if(mode==='album'&&next!=='album')signalAd('hide')
  mode=next;armedClear=false;release();recordPlayer.sync()
- if(next==='album'){profile.newPhoto=false;commit();if(ads.mode==='demo')signalAd('album')}
+ if(next==='album'){profile.newPhoto=false;commit();if(ads.mode==='demo'&&!ads.skipBanner&&!cooldown())signalAd('album');ads.skipBanner=false}
  if(next!=='playing'){sound.rolling(0);lab.stats();lab.flush()}
  refresh();render()
 }
@@ -180,15 +187,19 @@ function requestStage(i){
    else {nextStage=i;page('confirmStart')}
  }else prepare(i)
 }
-function endToHome(){
- if(ads.mode==='demo'&&task.stage===-1&&!assisted&&ads.inter&&!ads.busy&&profile.trials>=3&&Date.now()-Math.max(ads.last,profile.lastAd)>=180000){
-   ads.busy=true;profile.trials=0;commit();page('home');signalAd('inter')
- }else page('home')
-}
+function endToHome(){page('home')}
 function command(key){
  if(ads.busy)return
  lab.event('action',key);focusButton=''
  if(key!=='clear')armedClear=false
+ if(mode==='reward'||mode==='inter'){
+   if(key==='skip'||key==='simulate'&&mode==='reward'||key==='closeInter'&&mode==='inter')finishLocal(key==='simulate')
+   return
+ }
+ if(adControl(key))return
+ // Only the main continue button on the victory receipt can open a break.
+ if(mode==='won'&&key===(task.stage===stages.length-1?'album':'stage'+(task.stage+1))&&beginAd('inter',key))return
+ if(key==='reward'){beginAd('reward');return}
  if(key==='language'){profile.language=profile.language==='tr'?'en':'tr';commit();refresh(true);render();return}
  if(musicCommand(key))return
  if(key.startsWith('hello')||key==='pilot'){
@@ -237,19 +248,6 @@ function command(key){
   refresh(true);return
  }
  if(key==='privacy'){signalAd('privacy');return}
- if(key==='admode'){
-   if(ads.mode==='off'){ads.mode='local';toast('Yerel ödül testi · İnternetsiz')}
-   else if(ads.mode==='local'&&device){ads.mode='demo';signalAd('enable');toast('Google test reklamları açık')}
-   else {ads.mode='off';ads.reward=ads.inter=false;signalAd('disable');toast('Reklamlar kapalı')}
-   lab.event('admode',ads.mode);refresh(true);return
- }
- if(key==='reward'&&mode==='over'&&task.stage===-1&&rescue&&!assisted){
-  if(ads.mode==='local')page('reward')
-  else if(ads.mode==='demo'&&ads.reward){ads.busy=true;signalAd('reward')}
-  return
- }
- if(key==='simulate'&&mode==='reward'&&ads.mode==='local'){lab.event('rewardResult','simulated');revive();return}
- if(key==='skip'){page('over');return}
  if(['about','licenses','home','album','map','settings'].includes(key))page(key)
 }
 function back(){
@@ -259,7 +257,7 @@ function back(){
  else if(mode==='home')device?.exit()
  else if(mode==='playing'||mode==='ready')pause()
  else if(mode==='paused')resume()
- else if(mode==='reward')page('over')
+ else if(mode==='reward'||mode==='inter')finishLocal(false)
  else if(mode==='encore')page('photo')
  else if(mode==='photo')page('album')
  else if(mode==='about')page('settings')
@@ -268,28 +266,18 @@ function back(){
  else page('home')
 }
 window.pivotNative=(key,value)=>{
- lab.event(key,value)
+ if(!['adShown','rewardResult','interResult'].includes(key))lab.event(key,value)
+ adCallback(key,value)
  if(key==='back')back()
  if(key==='background'){recordPlayer.suspended=true;recordPlayer.sync();pause(true);lab.flush()}
  if(key==='musicError')recordPlayer.failure(+value)
  if(key==='foreground'){recordPlayer.suspended=false;recordPlayer.sync();prev=performance.now();lag=0}
  if(key==='copied')toast(value==='ok'?'Rapor kopyalandı':'Raporu dosya olarak al')
  if(key==='export')toast(value==='ok'?'Test dosyası kaydedildi':value==='cancel'?'İptal edildi':'Kayıt başarısız')
- if(key==='privacy')ads.privacy=value==='1'
- if(key==='ads')ads.state=value
- if(key==='rewardReady')ads.reward=value==='1'
- if(key==='interReady')ads.inter=value==='1'
- if(key==='adShown'){profile.lastAd=Date.now();commit()}
- if(key==='interResult'){ads.busy=false}
- if(key==='rewardResult'&&ads.busy){
-  ads.busy=false
-  if(value==='earned'&&mode==='over'&&rescue&&!assisted&&task.stage===-1)revive()
-  else toast('Ödül alınmadı. Ücretsiz tekrar açık.')
- }
- if(['ads','interReady','rewardReady','privacy'].includes(key)&&['lab','settings','over'].includes(mode))refresh(true)
 }
 $('deck').addEventListener('click',e=>{
  const b=e.target.closest('button[data-cmd]');if(!b||b.disabled)return
+ if(ads.busy)return
  if(profile.sound){sound.unlock();sound.mute(false);sound.note(510,760,.075,.075)}
  command(b.dataset.cmd)
 })

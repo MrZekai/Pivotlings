@@ -1,10 +1,13 @@
 /* Offline TestLab v1. Chronological game actions only, no external analytics transport. */
-const version='0.5.0', $=id=>document.getElementById(id)
+const version='0.6.0', $=id=>document.getElementById(id)
 const device=window.Device
 function readJSON(data,fallback){try{return JSON.parse(data)??fallback}catch{return fallback}}
 function localRead(k){try{return localStorage.getItem('pv3.'+k)}catch{return null}}
 function localPut(k,v){try{localStorage.setItem('pv3.'+k,v);return true}catch{return false}}
-function signalAd(command){try{device?.showAd(command)}catch{}}
+function signalAd(command){
+ if(!device?.showAd)return false
+ try{device.showAd(command);return true}catch{return false}
+}
 function number(v){return Math.round(v*100)/100}
 function tidy(v){return typeof v==='number'?number(v):v}
 function buzz(t){if(profile.haptic)try{device?.buzz(t)}catch{}}
@@ -22,6 +25,8 @@ for(const key of ['attempts','delivered','postalAttempts']){
 }
 profile.worldBests??=[profile.goldBest||0,0,0,0]
 profile.recentDisc??=0
+profile.breakWins??=0
+profile.practiceBests??={}
 profile.variants??={}
 profile.favorites??=[]
 profile.language??=rawSave.version||navigator.language.toLowerCase().startsWith('tr')?'tr':'en'
@@ -151,7 +156,14 @@ const lab={
     achievements:count('align'),losses:count('fall'),merges:count('merge'),alarms:count('warn'),solved:count('balance'),rebounds:count('save'),
     adShows:count('adShown'),jank:perfs.reduce((a,e)=>a+e[8],0),errors:count('error'),lastLosses:losses}
   const recentEnds=events.filter(e=>['start','finish','error','rewardResult','resume','restore','goal','note','pickup','practice','gag'].includes(e[3])).slice(-18)
-  const meta={...d,stats,recentEnds,rowsIncluded:recent.length,pages:undefined,schema:{...d.schema,row:'launchEpochMs, '+d.schema.row}}
+  const only=type=>sessionRows.filter(row=>row[3]===type)
+  const recentErrors=events.filter(row=>row[3]==='error').slice(-5)
+  const adEvents=sessionRows.filter(e=>['ads','admode','adCheck','adSkip','adLocal','adStart','adShown','adResult','rewardReady','interReady','banner','rescue','adError'].includes(e[3])).slice(-20)
+  const current={errors:only('error').length,shown:only('adShown').length,local:only('adLocal').length,
+    rescues:only('rescue').length,ads:ads.mode,adState:ads.state,completed:profile.breakWins,
+    starts:only('start').length,goals:only('goal').length,falls:only('fall').length,
+    balance:only('balanceNote').slice(-8),fails:only('fall').slice(-3)}
+  const meta={...d,current,recentErrors,adEvents,stats,recentEnds,rowsIncluded:recent.length,pages:undefined,schema:{...d.schema,row:'launchEpochMs, '+d.schema.row}}
   const now=type=>sessionRows.filter(e=>e[3]===type).length
   const head='Bu açılış · '+now('start')+' başlangıç · '+now('goal')+' teslimat · '+now('fall')+' düşüş · '+now('ringLost')+' halka kaybı · '+now('gag')+' final izlendi'
   return 'PIVOTLINGS / TESTLAB '+version+'\n'+head+'\n'+JSON.stringify(meta)+'\n'+recent.map(e=>JSON.stringify(e)).join('\n')
@@ -176,5 +188,5 @@ const lab={
   this.seq++;this.pages=[];this.list=[];this.frames=[];this.lastP=null;this.dirty=false;this.bytes=this.max=this.jank=this.overflow=this.drop=0
  }
 }
-window.addEventListener('error',e=>{lab.event('error',String(e.message).slice(0,200),e.lineno);lab.flush()})
+window.addEventListener('error',e=>{lab.event('error',String(e.message).slice(0,200),e.lineno,e.colno,(e.filename||'').split('/').pop().slice(0,40));lab.flush()})
 window.addEventListener('unhandledrejection',e=>{lab.event('error',String(e.reason).slice(0,200));lab.flush()})

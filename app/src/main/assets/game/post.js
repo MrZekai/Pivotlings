@@ -380,6 +380,7 @@ function guidance(m,j){
  }
  if(m.lost)return
  const wide=!phone
+ const band=!a&&aim!=null&&j.v?.band
  const sc=wide?Math.min(H/460,W/840,1.15):Math.min(W/386,H/735,1.36)
  let y=wide?H*.893:Math.max(Y+S*2.7,H*.742)
  const since=banner?clock-banner.time:100
@@ -416,7 +417,8 @@ function guidance(m,j){
       else dot(x,y,.37*S,a?'#ff785d':'#55e4ba',a?'#ab2a36':'#077977',2.4)
     }
     const cx=W/2+aim*S
-    line(cx-.36*S,Y+1.91*S,cx+.36*S,Y+1.91*S,a?'#ff664a':'#008964',4)
+    const hw=(band?.radius??.36)*S
+    line(cx-hw,Y+1.91*S,cx+hw,Y+1.91*S,a?'#ff664a':'#008964',4)
   }
   return
  }
@@ -426,7 +428,7 @@ function guidance(m,j){
  rect(-w/2,-b/2-2,w,b,b*.44,'#fff9e7',ink,2.5)
  rect(-w*.335,-6,w*.67,9,4,'#a5cfcd')
  if(i===2&&!a)for(let k=-22;k<=22;k+=6)line(k,-5,k+3,1,'#638091',2)
- const x=m.target/RANGE*w*.318
+ const x=(band?m.p:m.target)/RANGE*w*.318
  if(j.dual){
   for(const k of [-1,1]){
     const center=k*2.08/RANGE*w*.318
@@ -435,15 +437,23 @@ function guidance(m,j){
   }
  }else if(aim!=null){
   const dst=aim/RANGE*w*.318,dir=Math.sign(dst-x),pulse=reduceMotion?0:Math.sin(clock*6)*1.25
-  const rad=b*.33+pulse
-  rect(dst-rad,-b*.41,2*rad,b*.78,rad*.86,a?'#ff9174':open?'#ffdc62':'#6addac',a?'#c2393a':'#197f76',2.6)
-  if(i>=3&&!a&&Math.abs(x-dst)>23)musicNote(dst,-2,b/68,white)
+  const rad=band?band.radius/RANGE*w*.318:b*.33+pulse
+  if(band){
+    const ok=Math.abs(dst-x)<=rad
+    rect(dst-rad,-b*.438,2*rad,b*.817,8,ok?'#64edbb':'#abf3cd','#107467',2.3)
+    for(const side of [-1,1]){
+      const edge=dst+side*rad
+      line(edge,-b*.35,edge,b*.29,'#096854',3)
+    }
+    path('M'+(dst-6)+' '+(-b*.438)+'l6 7 6 -7Z',ink)
+  }else rect(dst-rad,-b*.41,2*rad,b*.78,rad*.86,a?'#ff9174':open?'#ffdc62':'#6addac',a?'#c2393a':'#197f76',2.6)
+  if(i>=3&&!a&&Math.abs(x-dst)>(band?rad+11:23))musicNote(dst,-2,b/68,white)
   if(open&&Math.abs(x-dst)>18)letter(dst,-4,b*.0098,-.08)
   const width=Math.abs(dst-x)-b*.82
   const count=Math.floor(width/17)
   for(let n=1;n<=count;n++)chevron(x+dir*(b*.41+n*width/(count+1)),-2,.62,dir,a?'#ee5549':'#16b8a4',a?'#af3941':'#136872')
  }else for(const d of [-1,1])chevron(w*.408*d,-2,.62,d,'#21bda9','#22667b')
- const rr=b*.35
+ const rr=b*(band?.27:.35)
  dot(x,2,rr,'#337289',ink,2);dot(x,-2,rr,grad(-rr,rr,'#8effeb','#0dcbb4','#089fa9'),ink,2.4)
  star(x,-2,rr*.62,'#ffdf67','#98522a',1.8,-m.p*.04)
  end()

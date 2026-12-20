@@ -1,6 +1,6 @@
 # Pivotlings · Bulut Postası
 
-Android test sürümü 0.5.0 • Sürüm kodu 50 • Türkçe ve İngilizce
+Android test sürümü 0.6.0 • Sürüm kodu 60 • Türkçe ve İngilizce
 
 Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birleşir ve denge değişir. Bir uç kızardığında 1,5 saniyen var. Yıldızı okun gösterdiği tarafa götür ve kısa bir an sabit tut.
 
@@ -13,11 +13,13 @@ Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birl
 
 İlk uçuşta soldaki zarfı al ve sağdaki halkalı dostun altına gel. 36 fizik adımı boyunca dengede durduğunda pulu basarsın. Aynı dostun altında en fazla dokuz adımlık küçük bir sapma halkayı dondurur. Alarm veya dost değişimi dolumu keser. İkinci uçuşta ilk kaçırdığın kurtarışı bir kez ücretsiz tekrarlarsın. Üçüncü uçuşta kurtarışın ardından tepsi kısa bir süre yavaşlar. Düşersen aldığın ilk pul saklanır.
 
+**Arı vızıltısı** etabında ilk sesini seç, sonra yıldızın merkezini yeşil şeride getir. Tepsi düzeldiğinde 42 fizik adımı (0,70 sn) biriktir. Uyarı sırasında dolum bekler. Kurtarıştan sonra şeride dönmek için yaklaşık 0,9 saniye var. Uzun süre dışarıda kalırsan çubuk yavaşça geriler. Sonraki denge notaları biraz daha dar ve 54 adım ister.
+
 **Altın Pul** için her adanın ilk uçuşundan başla ve o adadaki üç teslimatı sırayla, yeniden denemeden bitir. İkinci etapta ek hak veya son etapta kaydedilmiş pul kullanırsan kartı yine alırsın. Altın Pul süresi yalnızca aktif fizik adımlarını sayar. Albümden kendi süreni geçmeyi deneyebilirsin.
 
 Ana ekranda dört dosttan birine dokun. Oyunda uçağa dokunursan pilot takla atar. Karakter tepkileri ve etkileşimli notalar Web Audio ile üretilir. Android MediaPlayer aynı anda tek bir stereo kaydı paketten okur. İkisini ayarlardan ayrı ayrı kapatabilirsin. Albümdeki teslimat animasyonları tekrar izlenebilir.
 
-0.3.0 veya 0.4.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.3.0 döneminden kalan kartlar arşivlenir. 0.4.0 teslimatları geçerlidir. Yeni maceraya ilk mektuptan başlanabilir.
+0.3.0, 0.4.0 veya 0.5.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.3.0 döneminden kalan kartlar arşivlenir. 0.4.0 teslimatları geçerlidir. Yeni maceraya ilk mektuptan başlanabilir.
 
 Her etap ücretsiz tekrarlanır. İlk galibiyette tepsi açısı, yıldız ve dostların konumları bir kart olarak saklanır. Sonraki rekorlar karttaki ilk anıyı değiştirmez. Tek bir yarım tur saklanır. Farklı bir tura geçmeden önce onay istenir. Cihazdan uygulama verilerini silmek ilerlemeyi de siler.
 
@@ -47,13 +49,14 @@ TestLab oyun içindeki düğmeleri, sürüklemeleri, fizik adımlarını, birle�
 
 ## Reklam denemeleri
 
-Her yeni açılışta test reklamları kapalıdır. **TestLab → Test reklamı** satırındaki düğme Kapalı → Yerel → Google → Kapalı sırasıyla çalışır.
+0.6.0 Android Lab, Google’ın örnek reklam kimlikleriyle başlar. TestLab'de Google, Yerel veya Kapalı seçeneklerinden birini seçebilirsin. Son seçim cihazda saklanır. Bağımsız tarayıcı testleri kapalı başlar.
 
-- **Yerel** mod, Sonsuz turunun sonucunda ödül almayı veya vazgeçmeyi internetsiz sınar.
-- **Google** modunda uygulama örnek reklam kimlikleri kullanır. İzin durumu uygun olduğunda reklamlar istenir. Ağ, izin veya dolum sorunu oyunu engellemez.
-- Ödüllü kurtarma Sonsuz turunda bir defa son güvenli duruma döner. Yardımlı sonuç ayrı tutulur.
-- Geçiş reklamı yalnızca uygun bir Sonsuz sonucundan ana sayfaya dönüşte denenir. En az üç normal tur ve en az 180 saniye bekleme koşulu vardır.
-- Alt banner yalnızca kart albümünde, yeterli boyutta ve oyun görünümünün dışındaki ayrı bir alanda gösterilir.
+- Google denemesi internet kullanır. UMP izin denetimi olumlu sonuçlanırsa yalnızca örnek birimler yüklenir. Test profili çocuklara yönelik kısıtlı işleme, G içerik sınırı ve kişiselleştirme kapalı olarak ayarlandı. Android reklam kimliği ve reklam hizmetlerinin kimlik, konu ve ilişkilendirme izinleri çıkarıldı.
+- Google örneği hazır olmadığında ekranda **Yerel prova** yazar. Bu işlem ağ reklamı sayılmaz. Yerel mod da aynı deneme ekranlarını kullanır. Kapalı mod yeni istek göndermez. Oyun içi hareket kayıtları telefonda kalır.
+- Macera ve Sonsuz'da düşüş sonrası bir kez geri dönüş sunulur. Ücretsiz tekrar her zaman açıktır. Google dönüşü yalnızca aynı gösterim için ödül kazanılıp reklam kapatıldığında geçerlidir. Yerel modda seçim elle yapılır. Yardımlı teslimat, kartı ve sonraki etabı açar. Altın Pul ve yardımsız rekor vermez.
+- Üç yardımsız Macera galibiyetinden sonra sonuç ekranındaki ana devam düğmesi bir geçişe izin verir. Bu sayı güncellemeyle sıfırdan başlar. Başarılı tekrarlar sayılır. Ödül, geçiş veya yerel provadan sonraki 90 saniye içinde otomatik geçiş gösterilmez. Süre dolarsa ilk uygun galibiyet beklenir. Oyun, düşüş, ana sayfaya dönüş, geri düğmesi ve albümden animasyon tekrarı geçiş açmaz.
+- Test banner'ı yalnızca yeterli alanı olan kart albümünde, oyun alanından ayrı bir alanda ve bekleme süresi dışında çalışır.
+- Bu test profili mağazadaki yaş grubu beyanını belirlemez. Gerçek reklamlar öncesinde [Google Play Aileler politikaları](https://support.google.com/googleplay/android-developer/answer/9893335), [Android test kimlikleri](https://developers.google.com/admob/android/test-ads) ve [yaş kısıtlı reklam ayarları](https://developers.google.com/admob/android/targeting) yeniden kontrol edilmeli. Özellikle oyunu kesen reklamların beş saniye içinde kapatılabilmesi, SDK uygunluğu ve hedef kitle ayarları cihazda doğrulanmalı.
 
 Bu bir test paketidir. Gerçek gelir kimlikleri, imza anahtarı, Play dağıtımı, çevrimiçi günlük yarış, bulut kaydı ve uzak telemetri içermez. Üretim öncesinde hedef kitle, veri beyanları, reklam ayarları, kayıt geçişi ve cihaz testleri tekrar ele alınmalıdır.
 

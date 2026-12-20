@@ -12,7 +12,7 @@ with zipfile.ZipFile(apk) as z:
     local=[p for p in (base/'assets').rglob('*') if p.is_file()]
     for p in local:
         assert z.read(p.relative_to(base).as_posix())==p.read_bytes(),p.name
-    assert len(local)==34 and apk.stat().st_size>25*1024**2
+    assert len(local)==35 and apk.stat().st_size>25*1024**2
     tracks=[z.getinfo(f'assets/radio/{i:02}.ogg') for i in range(1,13)]
     assert len(set(t.CRC for t in tracks))==12
     duration=0

@@ -1,6 +1,6 @@
 # TestLab raporunu okuma
 
-Test sürümü 0.5.0, olay biçimi 1
+Test sürümü 0.6.0, olay biçimi 1
 
 ## Saklama ve paylaşım
 
@@ -9,6 +9,10 @@ Test sürümü 0.5.0, olay biçimi 1
 - JSON içinde her bölümün kendi açılış kimliği vardır. Ham satırlar sırasıyla açılıştan beri geçen gerçek milisaniye, 60 Hz simülasyon sayacı, olay adı ve değerleri içerir. Kopyada bunların başına açılış kimliği gelir.
 - `observations` alanı mevcut kayıttaki ilk turun sonucunu, ikinci başlangıcı, ilk hareketi, ilk birleşmeyi ve kayıttaki ilk alarmın sonucunu gösterir. İlk turun kaydı silinmişse veya eksikse ilgili değerler boş gelebilir. İlk alarmda yıldız zaten doğru yöndeyse tepki sıfır görünebilir.
 - Günlük, arka plandaki uygulama etkinliğini veya reklam penceresindeki tıklamaları izlemez. Android köprüsü yalnızca reklamın durumunu bildirir.
+
+Kopyadaki `current` yalnızca güncel açılışa, `stats` tüm saklanan açılışlara bakar. `current.shown` Google örneği, `current.local` yerel prova sayısıdır. `current.completed` cihazda korunan geçiş sayacıdır. `recentErrors` saklanan son beş hatayı ve `adEvents` bu açılışın son 20 reklam olayını verir. Reklam gösterim olayları reklamın içine yapılan hareketleri içermez.
+
+Denge notası tamamlanmadıysa tur özetinde `balance` alanına bak. `peak` en yüksek doluluk, `need` gereken adım sayısıdır. `paused` alarm, `outside` alan dışı, `tilted` fazla eğim ve `fast` fazla hız nedeniyle duran adımları sayar. Bunlar kayıp tur sayısı değildir.
 
 ## Sık kullanılan olaylar
 
@@ -24,7 +28,10 @@ Test sürümü 0.5.0, olay biçimi 1
 | warn, balance, save, fall | Tehlike başlangıcı, başarılı dengeleme, puanlı kurtarma ve düşüş |
 | perf | Kare sayısı, ortalama FPS, p95 kare süresi, en uzun kare ve 50 ms üstü kare sayısı |
 | pause, resume, restore, abandon | Duraklatma, devam, anlık kayıttan yükleme ve turu bırakma |
-| rewardResult, rescue, adShown | Ödül sonucu, geri dönüş ve tam ekran reklam gösterimi |
+| adCheck, adStart, adShown | Kazanma sayısı ve kalan süre, seçilen kaynak, ardından doğrulanmış Google test ekranı |
+| adLocal, adResult, rescue | Yerel prova, işlem sonucu ve uygulanan tek kurtarma |
+| adError, adSkip, interReady, rewardReady | Hata kodu, atlama, iki reklamın yükleme durumu |
+| balanceNote | Etap, nota, gereken adım sayısı, fizik adımı ve dolum kesintileri |
 | finish | Sonuç, puan, birleşme, kurtarma, en iyi kombo, yardım bayrağı ve simülasyon süresi |
 | pickup, practice | Zarfı alma ve ilk kaçırılan rüzgâr alarmını tekrarlama |
 | ringLost | Halkanın bozulma nedeni, önceki dolu adımlar, karakter ve dayanak konumu |

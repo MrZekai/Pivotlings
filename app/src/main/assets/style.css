@@ -128,3 +128,20 @@ button.clean{background:none;border:0;box-shadow:none;padding:6px 8px;min-height
 .photos+p,.tracks+p{margin:18px 0 9px}
 @media(min-aspect-ratio:6/5){.lang{left:10px;right:auto;top:10px}}
 @media(max-height:680px) and (max-aspect-ratio:6/5){.lang{min-height:35px;font-size:13px;padding:3px 7px;top:6px;right:9px}}
+
+/* Explicit, reversible Lab controls and a clearly labelled offline test card. */
+.adpanel{border:2px solid #507e89;margin:16px 0;padding:12px;border-radius:20px;background:#effefb}
+.adpanel .adchoice{display:flex;gap:7px;margin:9px 0 12px}
+.adchoice button{flex:1;padding:3px;font-size:15px;min-height:42px;border-radius:15px}
+.adchoice .chosen{background:#92efd6;box-shadow:inset 0 -3px 0 #268675}
+.adpanel .perf{margin:8px 0;padding:8px 0}
+.adpanel .perf strong{font-size:15px}
+.adpanel small{display:block;font-size:13px;line-height:1.22;color:#31526c;margin-top:6px}
+.adRetry{font-size:14px;margin:10px auto 4px;min-height:39px}
+.saveHelp{font-size:14px;line-height:1.25}
+.sheet .saveOffer{font-size:16px}
+.breakInfo{margin:5px auto 0;color:#594008;font-size:13px;font-weight:650}
+.breakInfo + .wide{margin-top:6px}
+.breakticket{margin:16px 0;padding:12px 8px 15px;background:#c6f7eb;border:2px dashed #277d80;border-radius:22px}
+.breakticket .medallion{margin:0 auto 6px;height:86px;display:block}
+@media(max-height:625px){.receipt .breakInfo{margin-top:3px;font-size:12px}.receipt .breakInfo+.wide{margin-top:4px}.receipt:has(.breakInfo) .shelf{margin-top:9px}.receipt:has(.breakInfo){max-height:100%;overflow:auto;justify-content:safe center}}
