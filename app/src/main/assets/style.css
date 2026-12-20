@@ -87,3 +87,44 @@ button.clean{background:none;border:0;box-shadow:none;padding:6px 8px;min-height
 @media(min-aspect-ratio:29/25){.receipt{inset:3% 4% 3% auto;width:min(44vw,420px)}}
 @media(max-height:600px){.receipt{padding:8px}.receipt .shelf{margin-top:10px}.receipt h1{margin:2px}.receipt .wide{margin-top:7px}}
 @media(max-width:345px){.receipt .shelf svg{display:none}}
+
+/* The four paintings share a texture atlas. */
+.chapter,.turntable{background-image:url('islands.webp');background-size:100% 400%;position:relative;overflow:hidden;border:var(--pen) solid var(--ink);border-radius:18px;isolation:isolate}
+.ch0{background-position:0 0}.ch1{background-position:0 33.333%}.ch2{background-position:0 66.667%}.ch3{background-position:0 100%}
+.chapter{aspect-ratio:8/3;min-height:84px;display:flex;align-items:end;text-align:left}
+.chapter::before,.turntable::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#192c54ee,#18295940 59%,#10306800);z-index:-1}
+.chapter>div{color:white;padding:11px 14px;text-shadow:0 2px 3px #183451}
+.chapter small{font-size:12px;letter-spacing:1.75px;display:block}
+.chapter strong{font:400 23px/1.05 Lilita,Fredoka,sans-serif}
+.world-nav{display:flex;gap:7px;justify-content:center;margin:10px 0 16px}
+.world-nav .tab{position:relative;padding:3px 4px;flex:1;min-height:41px;border-radius:14px;background:#fff9e6;gap:5px;font-weight:600;box-shadow:0 3px #233958}
+.world-nav .tab svg{width:13px;height:13px}
+.world-nav .tab.on{background:#ffcf61;box-shadow:inset 0 -4px 0 #f69a41,0 3px #203857}
+.world-nav .tab small{font-size:11px}
+.world-nav .tab b{font-size:18px}
+.sheet:has(.world-nav){padding:18px}
+.sheet:has(.world-nav) .head{margin-bottom:13px}
+.world-nav+.stops{gap:12px}
+.world-nav+.stops .stop{padding:5px 9px;border-radius:16px;box-shadow:0 4px 0 #25395d}
+.world-nav+.stops .stop .stamp{width:49px;min-width:49px;height:54px;padding:0}.world-nav+.stops .avatar{width:42px;height:48px}
+.world-nav+.stops .stop strong{font-size:17px}
+.world-nav+.stops .stop small{font-size:13px}
+.world-nav+.stops .stop .arrow svg{width:19px}
+.route-tip{margin:12px 0 2px;font-size:14px}
+.turntable{height:clamp(125px,21vh,183px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.turntable>strong{font-size:20px;color:white;text-shadow:0 2px 2px var(--ink)}
+.disc{width:clamp(76px,13vh,117px);aspect-ratio:1;border:3px solid #253754;box-shadow:1px 5px 12px #112649a1;border-radius:50%;background:repeating-radial-gradient(#253859,#253859 2px,#172949 3px,#243457 4px);display:grid;place-items:center}
+.disc .avatar{width:51%;transform:translateY(-5%)}
+.disc.spin{animation:rotateDisc 7s linear infinite}
+@keyframes rotateDisc{to{transform:rotate(360deg)}}
+.tracks{display:grid;gap:12px}
+.tracks button{justify-content:flex-start;text-align:left;font-size:16px;min-height:61px}
+.tracks button small{display:block;color:#36566b;font-size:12px;margin-top:3px}
+.tracks button:disabled{opacity:.83;background:#dae5e7}
+@media (max-width:365px){.bottom{gap:6px}.bottom button{padding:4px 1px;font-size:11.5px}.sheet:has(.world-nav){padding:13px}.world-nav .tab{gap:2px}.chapter strong{font-size:19px}}
+@media (prefers-reduced-motion:reduce){.disc.spin{animation:none}}
+
+.lang{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-width:48px;min-height:40px;padding:4px 10px;font-size:15px;z-index:2}
+.photos+p,.tracks+p{margin:18px 0 9px}
+@media(min-aspect-ratio:6/5){.lang{left:10px;right:auto;top:10px}}
+@media(max-height:680px) and (max-aspect-ratio:6/5){.lang{min-height:35px;font-size:13px;padding:3px 7px;top:6px;right:9px}}

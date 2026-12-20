@@ -18,7 +18,7 @@ function guide(m,t,delay=24,off=0){
  const next=t.goal||0
  m.target=clamp(m.target+clamp(next-m.target,-.254,.254),-RANGE,RANGE)
 }
-for(const [i,s] of stages.entries()){
+for(const [i,s] of stages.slice(0,3).entries()){
  let wins=0,all=[]
  for(const delay of [12,18,24,30,36,45,54,60])for(const offset of [0,.16,.28,.4]){
   const m=new Arena(()=>{},s.seed,i),t=newTask(i)

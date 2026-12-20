@@ -22,6 +22,7 @@ public final class GameActivity extends Activity {
     private FrameLayout banner;
     private WebView web;
     private AdTests ads;
+    private Radio radio;
     private String pending;
     private boolean destroyed;
     private SharedPreferences prefs;
@@ -63,6 +64,7 @@ public final class GameActivity extends Activity {
         options.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ads=new AdTests(this,banner);
+        radio=new Radio(this);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest rq){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest rq){
@@ -70,8 +72,8 @@ public final class GameActivity extends Activity {
                 if(u.startsWith(ORIGIN)&&rq.getMethod().equals("GET")){
                     String f=u.substring(ORIGIN.length());
                     if(f.matches("[a-zA-Z0-9._/-]+")&&!f.contains("..")){
-                        String mime=f.endsWith(".html")?"text/html":f.endsWith(".css")?"text/css":f.endsWith(".js")?"application/javascript":f.endsWith(".ttf")?"font/ttf":"text/plain";
-                        try { return new WebResourceResponse(mime,mime.startsWith("font")?null:"UTF-8",getAssets().open(f)); }
+                        String mime=f.endsWith(".html")?"text/html":f.endsWith(".css")?"text/css":f.endsWith(".js")?"application/javascript":f.endsWith(".ttf")?"font/ttf":f.endsWith(".webp")?"image/webp":f.endsWith(".ogg")?"audio/ogg":"text/plain";
+                        try { return new WebResourceResponse(mime,mime.startsWith("text")||mime.endsWith("javascript")?"UTF-8":null,getAssets().open(f)); }
                         catch(IOException ignored){}
                     }
                 }
@@ -100,15 +102,16 @@ public final class GameActivity extends Activity {
     @Override public void onBackPressed(){back();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
     @Override protected void onPause(){
+        if(radio!=null)radio.visible(false);
         if(web!=null){web.evaluateJavascript("window.pivotNative&&window.pivotNative('background','')",null);web.onPause();}
         if(ads!=null)ads.pause();super.onPause();
     }
     @Override protected void onResume(){
-        super.onResume();if(web!=null){web.onResume();signal("foreground","");}
+        super.onResume();if(radio!=null)radio.visible(true);if(web!=null){web.onResume();signal("foreground","");}
         if(ads!=null)ads.resume();immersive();
     }
     @Override protected void onDestroy(){
-        destroyed=true;ui.removeCallbacksAndMessages(null);if(ads!=null)ads.destroy();
+        destroyed=true;if(radio!=null)radio.close();ui.removeCallbacksAndMessages(null);if(ads!=null)ads.destroy();
         if(web!=null){shell.removeView(web);web.removeJavascriptInterface("Device");web.destroy();web=null;}
         super.onDestroy();
     }
@@ -116,6 +119,7 @@ public final class GameActivity extends Activity {
         super.onConfigurationChanged(c);immersive();signal("rotate",String.valueOf(c.orientation));
     }
     final class Bridge {
+        @JavascriptInterface public void track(int index,int volume){ui.post(()->{if(!destroyed&&radio!=null)radio.play(index,volume);});}
         @JavascriptInterface public String info(){
             try {
                 JSONObject o=new JSONObject().put("model",Build.MANUFACTURER+" "+Build.MODEL)

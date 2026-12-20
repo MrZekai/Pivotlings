@@ -1,5 +1,5 @@
 /* Offline TestLab v1. Chronological game actions only, no external analytics transport. */
-const version='0.4.0', $=id=>document.getElementById(id)
+const version='0.5.0', $=id=>document.getElementById(id)
 const device=window.Device
 function readJSON(data,fallback){try{return JSON.parse(data)??fallback}catch{return fallback}}
 function localRead(k){try{return localStorage.getItem('pv3.'+k)}catch{return null}}
@@ -17,6 +17,14 @@ try{
 const profile=Object.assign({version,stages:[],best:0,combo:0,helped:0,saves:0,attempts:[0,0,0],
   runs:0,sound:true,haptic:true,suspended:null,trials:0,lastAd:0,stageSelect:0,unlocked:0,voices:true,music:true,
   delivered:[false,false,false],postalAttempts:[0,0,0],partial:[],archive:[],express:null,goldBest:0},rawSave)
+for(const key of ['attempts','delivered','postalAttempts']){
+ while(profile[key].length<stages.length)profile[key].push(key==='delivered'?false:0)
+}
+profile.worldBests??=[profile.goldBest||0,0,0,0]
+profile.recentDisc??=0
+profile.variants??={}
+profile.favorites??=[]
+profile.language??=rawSave.version||navigator.language.toLowerCase().startsWith('tr')?'tr':'en'
 // Keep the original three postcards and unlocked stops when upgrading.
 if(rawSave.version==='0.3.0'){
  profile.archive=profile.stages.map(p=>p?.postcard||null)
@@ -116,8 +124,9 @@ const lab={
   const pages=this.pages.map(id=>readJSON(localRead('log.'+id),null)).filter(Boolean)
   const total=pages.reduce((n,p)=>n+p.events.length,0)
   const observations=milestones(pages.flatMap(p=>p.events.map(e=>[p.session,...e])))
-  const post=pages.flatMap(p=>p.events.filter(e=>e[2]==='runReport').map(e=>e[3])).slice(-10)
-  return {post,observations,format:'Pivotlings TestLab 1',version,generated:new Date().toISOString(),device:labInfo,
+  const post=pages.flatMap(p=>p.events.filter(e=>e[2]==='runReport').map(e=>e[3])).slice(-12)
+  const songs=pages.flatMap(p=>p.events.filter(e=>['listen','myTune','melody','musicError','musicFallback'].includes(e[2])).map(e=>e.slice(2))).slice(-15)
+  return {post,songs,observations,format:'Pivotlings TestLab 1',version,generated:new Date().toISOString(),device:labInfo,
     viewport:[innerWidth,innerHeight,number(devicePixelRatio)],pages,rows:total,
     storage:{oldPagesDiscardedThisSession:this.overflow,persistFailures:this.drop,recording:this.active},
     career:{goldTicks:profile.goldBest,delivered:profile.delivered,partial:profile.partial,postalAttempts:profile.postalAttempts,cleared:profile.unlocked,attempts:profile.attempts,runs:profile.runs,best:profile.best,combo:profile.combo,assisted:profile.helped},

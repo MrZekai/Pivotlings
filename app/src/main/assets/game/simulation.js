@@ -9,7 +9,7 @@ const V=(x,y)=>new planck.Vec2(x,y)
 const T=Math.PI*2
 class Arena{
   constructor(onEvent=()=>{},seed=(Math.random()*4294967296)>>>0,route=-1){
-    this.route=route;this.picked=0;this.defences=0;this.rehearsed=false;this.quietUntil=0;this.wind=0
+    this.gust=0;this.route=route;this.picked=0;this.defences=0;this.rehearsed=false;this.quietUntil=0;this.wind=0
     this.emit=onEvent
     this.seed=this.rng=seed||13
     this.world=new planck.World({gravity:V(0,16.3),allowSleep:true})
@@ -35,6 +35,16 @@ class Arena{
     }
     this.wait=14; this.duration=14; this.next={x:3.40,k:0}
     if(route===0){this.next={x:1.12,k:0};this.wait=this.duration=32}
+    if(route>=3){
+      const offset=route%4
+      for(const o of this.balls)this.world.destroyBody(o.b)
+      this.balls=[];this.serial=0
+      for(const [x,k] of [[-3.98,offset],[-2.08,(offset+2)%4],[-.20,(offset+3)%4],[1.84,(offset+1)%4],[3.77,offset]]){
+       const o=this.add(k,x,-R[k]-.015,0,0);o.grounded=true;o.born=-60
+      }
+      this.next={x:route%2?-3.85:3.85,k:offset}
+      this.wait=this.duration=49
+    }
     if(route===1){this.next={x:-3.1,k:0};this.wait=this.duration=22}
     this.plan=[];this.previous=0
   }
@@ -153,9 +163,9 @@ class Arena{
     // A weighted beam and rotary damper moderate fast landings and avoid launching the opposite side.
     this.load=torque/(mass+4.4)
     const error=this.load-this.p
-    const soft=this.route===0?(!this.picked?.038:this.tick-this.picked<300?.148:.24):this.route===1?.23:.30
+    const soft=this.route>=3?.166+.008*(this.route-3):this.route===0?(!this.picked?.038:this.tick-this.picked<300?.148:.24):this.route===1?.23:.30
     // A successful rescue buys a short, visibly calmer surface for the next stamp.
-    const calm=this.route===2&&this.tick<this.quietUntil
+    const calm=this.route>=2&&this.tick<this.quietUntil
     const target=TILT*Math.tanh(error*(calm?.085:soft+.24*Math.min(1,this.tick/4500)))
     this.av+=((target-this.a)*68-this.av*12)*DT+clamp(this.kick,-.11,.11)
     this.kick=0;this.av=clamp(this.av,-.59,.59)
@@ -230,7 +240,7 @@ class Arena{
       const timely=e.steady>=e.settle||(e.time>WARNING&&e.steady>=3)
       if(!e.used&&correct&&timely&&e.time<=WARNING+1){
         this.defences++
-        this.quietUntil=this.tick+(this.route===2?140:this.route>=0?97:Math.round(82-42*clamp(this.drops/42,0,1)))
+        this.quietUntil=this.tick+(this.route>=2?140:this.route>=0?97:Math.round(82-42*clamp(this.drops/42,0,1)))
         this.emit('balance',{side,step:e.time,steady:e.steady,needed:e.settle,response:e.reaction})
         // Commit the save on the input tick. The visual rebound may take longer in a crowd.
         if(e.time>=7&&this.tick-this.lastSave>80&&this.saveDrop!==this.drops){
@@ -298,14 +308,24 @@ class Arena{
       const far=this.balls.filter(o=>o.grounded).reduce((a,b)=>a&&a.b.getPosition().x>b.b.getPosition().x?a:b,null)
       if(far)far.b.applyForceToCenter(V(10*MASS[far.k],0),true)
     }else this.wind=0
+    if(this.route>=3&&this.gust&&this.tick>=this.quietUntil){
+      const side=this.gust
+      this.wind=side
+      const far=this.balls.filter(o=>o.grounded).reduce((a,b)=>a&&a.b.getPosition().x*side>b.b.getPosition().x*side?a:b,null)
+      if(far)far.b.applyForceToCenter(V(side*11*MASS[far.k],0),true)
+    }
     if((this.route!==0||this.picked)&&--this.wait<=0){
       const {x,y,k}=this.spawnPoint()
       this.add(k,x,y,0,.25)
       this.emit('drop',{x,y,k})
       this.drops++
-      const pace=this.route===0?173:this.route===1?150:123
+      const pace=this.route>=3?153-(this.route-3)*3:this.route===0?173:this.route===1?150:123
       this.duration=this.wait=Math.round(Math.max(51,pace-this.drops*1.72))
       this.next=this.queue()
+      if(this.route>=3&&this.drops%2===0){
+       const ball=this.balls.filter(o=>o.grounded&&o.k<5).sort((a,b)=>a.k-b.k)[0]
+       if(ball)this.next={k:ball.k,x:clamp(ball.b.getPosition().x,-4.16,4.16)}
+      }
     }
     this.pairs.length=0
     this.world.step(DT,10,6)
@@ -322,7 +342,7 @@ class Arena{
 
 
 /* Mutate no live Box2D references when taking a checkpoint. */
-const savedFields='tick rng seed drops serial score merges chain bestChain lastMerge a av p target pv load cy lastSave saves kick wait duration next plan previous saveDrop edges route picked defences rehearsed quietUntil wind'.split(' ')
+const savedFields='tick rng seed drops serial score merges chain bestChain lastMerge a av p target pv load cy lastSave saves kick wait duration next plan previous saveDrop edges route picked defences rehearsed quietUntil wind gust'.split(' ')
 function checkpoint(m){
   if(!m||m.lost)return null
   const values={}
@@ -353,6 +373,75 @@ const stages=[
  {name:'Kaçak kargo',desc:'Kurtar, sonra pul bas',kind:1,seed:151878,count:1,limit:0,tilt:.14,hold:36},
  {name:'İki pul',desc:'İki farklı dosttan pul al',kind:2,seed:227817,count:2,limit:.96,tilt:.105,hold:36}
 ]
+// The new tours combine notes with real balance, moving targets, echo and wind.
+// D opens a duet. The player's first choice transposes the rest of the verse.
+// B tracks the centre of mass, K needs a merge, W calls a gust, E is a remembered note.
+const routes=[
+ ['İkili vals','İlk sesi seç, karşılık ver',0,'DADAD',1],
+ ['Arı vızıltısı','Yükü takip et, tepsiyi düz tut',4,'DBAB',-1],
+ ['Fener nöbeti','İki fırtınayı atlat',5,'LWBRW',1],
+ ['Kayan yıldız','Hareketli ışığın peşine düş',6,'OMOMO',1],
+ ['Kaybolan yankı','Üç sesi hatırla ve çal',3,'EEE',-1],
+ ['Gece treni','Eşleri birleştir, zili çal',1,'DKABK',1],
+ ['Karnaval','Melodinin yönünü sen seç',4,'DAOABAM',-1],
+ ['Tersine marş','Rüzgârda melodiyi tamamla',7,'WROBWLM',1],
+ ['Büyük konser','Dört adayı birlikte çaldır',8,'DABMWKOLBR',-1]
+]
+for(const [n,[name,desc,kind,sequence,wind]] of routes.entries()){
+ stages.push({name,desc,kind,sequence,wind,count:sequence.length,seed:552089+n*182417,hold:24,limit:0})
+}
+function verse(m,t){
+ const def=stages[t.stage],ix=t.done.length,code=def.sequence[ix]||''
+ const age=m.tick-t.at
+ const u=t.hand||1
+ const echo=[-1,1,0],side=echo[ix]||0
+ const reveal=code==='E'&&(m.tick<145||age>225)
+ const center=clamp(m.load,-2.8,2.8)
+ const x=code==='D'?2.08*(m.target<0?-1:1):
+    code==='A'?-2.08*u:code==='L'?-2.29:code==='R'?2.29:
+    code==='E'?2*side:code==='B'||code==='K'?center:
+    code==='O'?2.05*Math.cos((age-5)*.021+ix*1.72):
+    code==='M'?1.95*Math.sin(age*.028-ix*1.62):0
+ const hold=code==='B'?66:code==='K'?24:code==='W'?1:code==='O'||code==='M'?28:code==='E'?21:26
+ return {code,x,hold,reveal,age,ix,side,preview:code==='E'&&m.tick<145,
+   waiting:code==='K'&&m.merges<=(t.mergedAt||0),gust:def.wind*(ix%2?-1:1)}
+}
+function concert(m,t){
+ if(m.lost||t.finished)return null
+ const v=verse(m,t),{code,x,hold,age,ix}=v
+ const danger=m.edges.some(e=>e.time>0)
+ const wait=why=>{t.reason=why;return null}
+ if(code==='W'&&v.age>38&&m.defences===(t.protectedAt||0))m.gust=v.gust
+ else m.gust=0
+ if(danger){t.held=0;return wait('alarm')}
+ if(v.preview)return wait('listen')
+ if(age<(ix?28:25))return wait('next')
+ if(!t.manual)return wait('move')
+ if(code==='W'){
+   if(m.defences<=(t.protectedAt||0))return wait('gust')
+ }else{
+   if(v.waiting)return wait('pair')
+   const moving=code==='O'||code==='M',gap=Math.abs(x-m.p)
+   const correct=gap<=(moving?.85:code==='B'?.56:.69)
+   const calm=code!=='B'||Math.abs(m.a)<.048
+   const stable=!!moving||Math.abs(m.pv)<(code==='B'?3.1:2.5)
+   if(!correct||!calm||!stable){
+     if(m.tick-t.lastGood>9)t.held=code==='B'||moving?Math.max(0,t.held-1):0
+     return wait(!correct?'near':!calm?'flat':'stop')
+   }
+   t.lastGood=m.tick;t.held++
+   if(t.held<hold)return wait('hold')
+ }
+ t.hand=code==='D'||code==='A'?Math.sign(m.p)||1:t.hand
+ t.protectedAt=m.defences;t.mergedAt=m.merges;t.at=m.tick;t.held=0;t.lastGood=-1
+ t.reason='next';m.gust=0
+ const k=(stages[t.stage].kind+ix*2+(t.hand<0?3:0))%9
+ t.done.push(k);t.notes=t.notes||[];t.notes.push(Math.round(m.p*10)/10)
+ t.finished=t.done.length===stages[t.stage].count
+ const pts=code==='W'?40:code==='B'||code==='K'?30:15
+ m.score+=pts
+ return {k,done:t.done.length,win:t.finished,x:m.p,code,pts}
+}
 const pickupX=-1.92
 function newTask(stage){
  return {stage,done:[],held:0,uid:0,at:0,manual:false,closest:null,finished:false,reason:'',lastGood:-1,carry:0}
@@ -360,6 +449,7 @@ function newTask(stage){
 // The nine-tick buffer only freezes existing progress on the same actor.
 // Changing actor, entering danger, or leaving the board always clears the ring.
 function alignment(m,t){
+ if(t.stage>=3)return concert(m,t)
  const def=stages[t.stage]
  if(!def||t.finished)return null
  t.closest=null

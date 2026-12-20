@@ -1,4 +1,4 @@
-# Android pilotu • 0.4.0 doğrulaması
+# Android pilotu • 0.5.0 doğrulaması
 
 ## Yeniden çalıştırma
 
@@ -8,6 +8,8 @@ JDK 17 ve Android SDK Platform 36 kurulu ortamda Android projesinin kökünden �
 .\gradlew.bat :app:assembleDebug --rerun-tasks
 node tests/physics.cjs
 node tests/post.cjs
+node tests/tour.cjs
+python tests/package_check.py
 ```
 
 Arayüz kontrolleri Node.js ve Playwright Core 1.54.2 kullanır. CHROMIUM değişkenini bir Chromium çalıştırılabilir dosyasına ayarla veya Playwright ile uyumlu yerel tarayıcı kurulumunu kullan.
@@ -16,6 +18,7 @@ Arayüz kontrolleri Node.js ve Playwright Core 1.54.2 kullanır. CHROMIUM deği�
 npm install --no-save --package-lock=false playwright-core@1.54.2
 node tests/realtime.cjs
 node tests/mobile.cjs
+node tests/journey.cjs
 ```
 
 Testlerin ürettiği yerel görüntüler ve tarayıcı çıktıları Git tarafından izlenmez. Yalnızca test belleğindeki kayıtlar ve örnek reklam sonuçları kullanılır.
@@ -25,8 +28,8 @@ Testlerin ürettiği yerel görüntüler ve tarayıcı çıktıları Git tarafı
 | Kontrol | Gözlem |
 | --- | --- |
 | Android derlemesi | 34 görevle çevrimdışı test paketi üretildi. 0.3.0 ile aynı uygulama kimliği ve imza doğrulandı. Test paketi API 24 ve üzerini hedefler, targetSdk 36. |
-| Paket kontrolü | v2 imza, ZIP hizalaması ve CRC doğrulandı. 19 oyun dosyası kaynakla bayt bayt eşleşti. |
-| Macera | Üç etap da kontrol betiğiyle geçildi. Dokunmayla üç teslimat, Altın Pul, finali yeniden oynatma, ilk pulu düşüş ve yeniden açılış sonrasında koruma, 0.3.0 örnek profilinden geçiş doğrulandı. |
+| Paket kontrolü | v2 imza, ZIP hizalaması ve CRC doğrulandı. 34 oyun dosyası kaynakla bayt bayt eşleşti. |
+| Macera | Üç etap da kontrol betiğiyle geçildi. Dokunmayla ilk üç teslimat, otomatik girişlerle dört ada ve 12 uçuş, dört Altın Pul, finali yeniden oynatma, ilk pulu düşüş ve yeniden açılış sonrasında koruma, 0.3.0 örnek profilinden geçiş doğrulandı. |
 | Sonsuz | 300 koşu, 50 ayrı başlangıç tohumu ve 6 kontrol biçimi. |
 | Dokunma | Gerçek zamanlı Chromium testinde dokunma başlangıcı, sürükleme, bırakma, duraklatma, kare zamanları ve ilk birleşme kaydedildi. |
 | TestLab | 50.000 sürükleme olayıyla 40 bölümlük sınır denendi. En eski 5 bölüm elendi. Son olay ve profil korundu. Kaydı durdurma ve temizleme geçti. |
@@ -43,6 +46,14 @@ Sanal işaretçiyi 12, 18, 24, 30, 36, 45, 54 ve 60 adımda bir örnekleyen beti
 | İki pul | 32/32 | 3,38–22,13 sn |
 
 Sabit dokunuşun zarfı kazara tamamlamaması, en sola yapılan hızlı kaydırmanın zarfı alması, dokuz fizik adımlık tolerans, alarmda yarım halkanın sıfırlanması ve tek seferlik rüzgâr provası ayrı test edildi. Mobil görünüm 393 × 873, 873 × 393 ve 320 × 568 CSS pikselinde kontrol edildi.
+
+### Müzik adaları ve paket
+
+4–12. uçuşlarda her sabit başlangıç için 12, 18, 24, 30, 36 ve 45 adımlık altı tepki aralığı iki yön ayarıyla çalıştırıldı. 108 koşu da tamamlandı. Yön seçilmeyen etaplarda iki koşu aynı olabilir. Hiçbir etap hareketsizken geçilmedi. Betik işaretçileri ve hafıza etabının doğru sırasını doğrudan okuyabilir. İnsanların notaları hatırlayabildiği henüz ölçülmedi.
+
+İngilizce arayüzle ilk mektuptan son konsere kadar tarayıcı senaryosu tamamlandı. Radyo ekranında 12 parçanın tamamında oynatma konumunun ilerlediği doğrulandı. Arka plana geçişte duraklama, geri gelince devam, albümdeki son melodinin açılması ve dil tercihinin yeniden açılışta korunması kontrol edildi.
+
+İncelenen Android test paketinin boyutu 31.388.695 bayt. Dört resim 694.488 bayt, stereo müzik kayıtları 22.457.385 bayt. Toplam müzik süresi 1.024,47 saniye. Her OGG dosyası Vorbis ile sıkıştırılmıştır ve Android'in dosya tanıtıcısıyla erişebilmesi için ZIP katmanında doğrudan saklanır. Test paketi üretim paketi boyutu veya Google Play aktarım boyutu değildir.
 
 ### Kontrollü Sonsuz denemeleri
 
@@ -63,7 +74,7 @@ Bu sonuç basit ve doğru hareketin işe yaradığını gösterir. İlk dakikan�
 
 - Dikey ve yatay düzende yıldızın parmağa tepkisi, sistem hareket alanı ve ekran kesikleri.
 - Geri tuşu, uygulama değişimi, ekran kilidi, sistemin süreci sonlandırması ve tekrar açılış.
-- Cihazda ses, titreşim, gerçek kare süreleri, pano ve dosya seçici.
+- Cihazda MediaPlayer, ses odağı, müzik sesinin alarmda azalması, titreşim, gerçek kare süreleri, pano ve dosya seçici.
 - Google örnek reklamlarının izin, yükleme, kapatma ve ödül akışları. Ağ yoksa ücretsiz yeniden deneme açık kalmalı.
 - Albümden ayrılırken banner kaybolmalı. Macerada, aktif oyunda ve hızlı tekrarda geçiş reklamı görünmemeli.
 - İlk turda oyuncunun hangi parçayı hareket ettirdiğini yardımsız anlama süresi, ilk alarm sonrasında dengeye dönmesi ve gönüllü ikinci tur.

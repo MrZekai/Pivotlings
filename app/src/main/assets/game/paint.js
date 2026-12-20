@@ -28,6 +28,7 @@ function stops(z,C){
 function grad(a,b,...C){return stops(g.createLinearGradient(0,a,0,b),C)}
 function orb(x,y,r,...C){return stops(g.createRadialGradient(x,y,0,x,y,r),C)}
 function label(str,x,y,size,fill,stroke,width=1,align='center',family='Lilita',weight=400){
+ str=localized(str)
  g.textAlign=align;g.textBaseline='middle'
  g.font=weight+' '+size+'px '+family+', "Arial Rounded MT Bold", "Trebuchet MS", sans-serif'
  if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.strokeText(str,x,y)}
@@ -120,11 +121,13 @@ function island(x,y,s,side,wind){
  dot(133,77,6,'#e1ac88');dot(119,96,3,'#d99582');end()
 }
 function backdrop(){
- const locationId=currentIsland()
+ const region=currentIsland()
+ const locationId=region<3?region:chapter(region)
  const u=Math.min(W/860,H/775)*(phone?1.32:1)
  const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  let seed=594
- if(locationId===1)rect(0,0,W,H,0,grad(0,H,'#fa92a4','#ffcb92','#fff2c8','#a6e2ec','#88bee8'))
+ if(locationId===3)rect(0,0,W,H,0,grad(0,H,'#ffb9cf','#b0e8fc','#fffac2','#ffcfea','#97ece0'))
+ else if(locationId===1)rect(0,0,W,H,0,grad(0,H,'#fa92a4','#ffcb92','#fff2c8','#a6e2ec','#88bee8'))
  else if(locationId===2)rect(0,0,W,H,0,grad(0,H,'#6655ad','#9989e0','#aec7f7','#ffe4f9','#be9ede'))
  else rect(0,0,W,H,0,grad(0,H,[0,'#65cee9'],[.24,'#96e5ef'],[.48,'#d0f4e3'],[.71,'#fff1c1'],[1,'#ffcc9b']))
  at(W*.47,H*.52)
@@ -188,5 +191,5 @@ function backdrop(){
    for(let x of [25,118,193,248])bloom(x,-35+(x-40)*.103,r()*.55+.68,r()<.5?'#ff8792':'#ffedbc')
    end()
  }
+ paintedSky(region)
 }
-

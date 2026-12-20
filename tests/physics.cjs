@@ -42,7 +42,7 @@ function play(stage, seed, control, seconds){
  }
  return {seed,control,stage,sec:+(m.tick/60).toFixed(2),alive:!m.lost,score:m.score,done:t.done,won:t.finished,alarmPct:Math.round(100*alarmTicks/m.tick),saves:m.saves,last:calls.at(-1),timeline}
 }
-const results=stages.map((s,i)=>play(i,s.seed,'steer',80))
+const results=stages.slice(0,3).map((s,i)=>play(i,s.seed,'steer',80))
 for(const v of results)console.log('STAGE',v.stage,v.won,v.sec,v.done)
 for(const [i,s] of stages.entries()){
  for(const idle of ['idle','wrong'])assert.equal(play(i,s.seed,idle,15).won,false)

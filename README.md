@@ -1,6 +1,6 @@
 # Pivotlings · Bulut Postası
 
-Android test sürümü 0.4.0 • Sürüm kodu 40 • Türkçe
+Android test sürümü 0.5.0 • Sürüm kodu 50 • Türkçe ve İngilizce
 
 Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birleşir ve denge değişir. Bir uç kızardığında 1,5 saniyen var. Yıldızı okun gösterdiği tarafa götür ve kısa bir an sabit tut.
 
@@ -8,20 +8,33 @@ Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birl
 
 | Mod | Hedef | Saklanan ilerleme |
 | --- | --- | --- |
-| Macera | Morbi’nin zarfını al, Misket’in kargosunu rüzgârdan kurtar, Pof için farklı iki dosttan pul al. | 3 teslimat, pul, anı kartları ve tekrar izlenebilir sahneler, etap rekorları ve Altın Pul süresi |
+| Macera | Dört adada mektupları ulaştır ve notaları topla. | 12 teslimat, 12 anı kartı, seçilen nota dizileri, uçuş rekorları ve dört ayrı Altın Pul süresi |
 | Sonsuz | Komboyu büyüt, uçtaki dostlarını son anda kurtar. | En yüksek puan ve kombo, yardımlı tur için ayrı rekor |
 
 İlk uçuşta soldaki zarfı al ve sağdaki halkalı dostun altına gel. 36 fizik adımı boyunca dengede durduğunda pulu basarsın. Aynı dostun altında en fazla dokuz adımlık küçük bir sapma halkayı dondurur. Alarm veya dost değişimi dolumu keser. İkinci uçuşta ilk kaçırdığın kurtarışı bir kez ücretsiz tekrarlarsın. Üçüncü uçuşta kurtarışın ardından tepsi kısa bir süre yavaşlar. Düşersen aldığın ilk pul saklanır.
 
-**Altın Pul** için ilk uçuştan başla ve üç teslimatı sırayla, yeniden denemeden bitir. İkinci etapta ek hak veya son etapta kaydedilmiş pul kullanırsan kartı yine alırsın. Altın Pul süresi yalnızca aktif fizik adımlarını sayar. Albümden kendi süreni geçmeyi deneyebilirsin.
+**Altın Pul** için her adanın ilk uçuşundan başla ve o adadaki üç teslimatı sırayla, yeniden denemeden bitir. İkinci etapta ek hak veya son etapta kaydedilmiş pul kullanırsan kartı yine alırsın. Altın Pul süresi yalnızca aktif fizik adımlarını sayar. Albümden kendi süreni geçmeyi deneyebilirsin.
 
-Ana ekranda dört dosttan birine dokun. Oyunda uçağa dokunursan pilot takla atar. Karakter tepkileri ve oyun müziği Web Audio ile üretilir. İkisini ayarlardan ayrı ayrı kapatabilirsin. Albümdeki teslimat animasyonları tekrar izlenebilir.
+Ana ekranda dört dosttan birine dokun. Oyunda uçağa dokunursan pilot takla atar. Karakter tepkileri ve etkileşimli notalar Web Audio ile üretilir. Android MediaPlayer aynı anda tek bir stereo kaydı paketten okur. İkisini ayarlardan ayrı ayrı kapatabilirsin. Albümdeki teslimat animasyonları tekrar izlenebilir.
 
-0.3.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.4.0 teslimatları ayrı takip edilir. Yeni maceraya ilk mektuptan başlanabilir.
+0.3.0 veya 0.4.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.3.0 döneminden kalan kartlar arşivlenir. 0.4.0 teslimatları geçerlidir. Yeni maceraya ilk mektuptan başlanabilir.
 
 Her etap ücretsiz tekrarlanır. İlk galibiyette tepsi açısı, yıldız ve dostların konumları bir kart olarak saklanır. Sonraki rekorlar karttaki ilk anıyı değiştirmez. Tek bir yarım tur saklanır. Farklı bir tura geçmeden önce onay istenir. Cihazdan uygulama verilerini silmek ilerlemeyi de siler.
 
 Oyun fizik simülasyonunu 60 Hz sabit adımla ilerletir. Görüntü yenileme hızı cihaza bağlıdır. Oyun dosyaları APK içindedir. Güncel Android System WebView veya Chrome gerekir.
+
+## Uçuş rotası
+
+| Ada | Etap | Beceriler |
+| --- | --- | --- |
+| Papatya İskelesi | 1–3 | Zarf, kurtarma, iki farklı pul |
+| Bakır Fener | 4–6 | İlk notayı seç, karşılık ver, yükü takip et ve fırtınada denge kur |
+| Yıldız Rasathanesi | 7–9 | Hareketli notalar, üçlü hafıza dizisi ve birleşmeyle açılan zil |
+| Bulut Sahnesi | 10–12 | Melodiyi yönlendir, rüzgârda çal, on notalı finali tamamla |
+
+**Radyo** ilk parçada açıktır. Diğer plaklar ilgili teslimatla açılır. Oyun içinde tehlike sırasında kayıtların sesi kısılır. Albümdeki **Melodimi çal** düğmesi müzik etaplarındaki son başarılı uçuşun nota konumlarından kısa bir ezgi çalar. Bu düğme 4. etaptan itibaren görünür. Ana ekrandaki EN / TR düğmesi dil tercihini cihaza kaydeder.
+
+Dört panoramayı birleştiren görsel oyun için üretildi. 12 parçanın beste, sentez ve miks kodu `tools/score.py` içindedir. Hazır OGG Vorbis kayıtları projeye dahildir. Derleme için ses üretmek gerekmez. İsteğe bağlı yeniden üretim için Python 3, NumPy, SciPy ve FFmpeg ile `python tools/score.py` çalıştırılır. Kaynak örneklere veya harici bir ses hizmetine ihtiyaç yoktur.
 
 ## Telefonda test
 

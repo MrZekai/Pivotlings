@@ -70,7 +70,7 @@ function logo(x,y,s){
  shine(x+203*s,y-1*s,8*s,'#fff9c9')
 }
 function hint(m){
- if(task.stage<0||m.lost||m.edges.some(e=>e.time>0)||task.reason==='merges')return
+ if(task.stage<0||task.stage>=3||m.lost||m.edges.some(e=>e.time>0)||task.reason==='merges')return
  const def=stages[task.stage],xx=W/2+m.p*S
  const c=m.balls.find(o=>o.uid===task.closest)
  if(def.limit){

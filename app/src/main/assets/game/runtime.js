@@ -175,7 +175,7 @@ function start(){
    profile.runs++;entered=true
    if(task.stage>=0){
     const chain=profile.express
-    task.express=task.stage===0?0:chain?.next===task.stage&&!task.carry?chain.ticks:null
+    task.express=task.stage%3===0?0:chain?.next===task.stage&&!task.carry?chain.ticks:null
     profile.express=null
     profile.attempts[task.stage]++;profile.postalAttempts[task.stage]++
    }
@@ -204,7 +204,8 @@ function finishRun(win){
    else {profile.best=Math.max(run.score,profile.best);profile.combo=Math.max(run.bestChain,profile.combo);profile.trials++}
  }else if(win){
    const b=profile.stages[i];firstPhoto=!profile.delivered[i]
-   profile.delivered[i]=true
+   profile.delivered[i]=true;profile.recentDisc=i;zonePage=chapter(i)
+   if(task.notes?.length){profile.variants[i]=task.notes;lab.event('melody',i+1,task.notes)}
    if(i===2)profile.partial=[]
    profile.stages[i]={best:Math.max(b?.best||0,run.score),time:Math.min(b?.time||1e9,seconds),colors:[...task.done],postcard:firstPhoto?captureCard(run):b?.postcard||captureCard(run)}
    profile.unlocked=Math.max(profile.unlocked,i+1)
@@ -212,9 +213,11 @@ function finishRun(win){
    buzz(42)
    if(Number.isFinite(task.express)&&!run.rehearsed&&!task.carry){
      const ticks=task.express+run.tick
-     if(i===2){
-       task.gold=ticks;task.goldRecord=!profile.goldBest||ticks<profile.goldBest
-       if(task.goldRecord)profile.goldBest=ticks
+     if(i%3===2){
+       const w=chapter(i)
+       task.gold=ticks;task.goldRecord=!profile.worldBests[w]||ticks<profile.worldBests[w]
+       if(task.goldRecord)profile.worldBests[w]=ticks
+       if(w===0)profile.goldBest=profile.worldBests[0]
        lab.event('gold',ticks,task.goldRecord)
      }else profile.express={next:i+1,ticks}
    }
@@ -292,12 +295,12 @@ function stepOnce(){
     t.breaks[why]=(t.breaks[why]||0)+1
     lab.event('ringLost',why,held,uid,run.p)
    }
-   t.peak=Math.max(t.peak,got?36:task.held)
+   t.peak=Math.max(t.peak,got?held+1:task.held)
    if(got&&!got.win){t.firstAt=run.tick;t.peak=0}
  }
  if(got){
   lab.event('align',got.k,got.done,got.x);buzz(28)
-  sound.stamp()
+  if(got.code)strike(got);else sound.stamp()
   stampBurst={at:clock,x:got.x,dest:task.stage===2&&got.done===1?43:118,k:got.k}
   if(!got.win&&task.stage===2){profile.partial=[...task.done];callPilot('joy','yes',true)}
   if(got.win){lab.event('goal',task.stage+1);finishRun(true);return}
@@ -383,12 +386,14 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(keys.delete(e.code))lab.event('key',e.code,0)})
 function background(){
+ recordPlayer.suspended=true;recordPlayer.sync()
  if(mode==='playing')pause(true)
  release();lab.flush();sound.mute(true)
 }
 window.addEventListener('blur',background)
+window.addEventListener('focus',()=>{recordPlayer.suspended=false;recordPlayer.sync()})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)background()
+ if(document.hidden)background();else {recordPlayer.suspended=false;recordPlayer.sync()}
  prev=performance.now();lag=0
 })
 window.addEventListener('pagehide',background)
@@ -398,7 +403,8 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault())
 function update(dt){
  if(mode!=='paused')clock+=dt
  if(sceneMode())runTheatre()
- if(mode==='playing'&&!run.lost)sound.score(task.stage,run.edges.some(e=>e.time>0))
+ recordPlayer.sync()
+ if(mode==='playing'&&!run.lost&&recordPlayer.bad===recordPlayer.n)sound.score(task.stage,run.edges.some(e=>e.time>0))
  if(mode!=='playing')return
  lag+=dt
  while(lag+1e-10>=DT&&mode==='playing'){

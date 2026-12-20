@@ -148,7 +148,7 @@ function worldDetails(i){
  }
  if(!sceneMode()&&run?.wind){
   for(let j=0;j<12;j++){
-   const k=(tt*.48+j*.217)%1,cy=H*(.35+.016*j)
+   const k=run.wind<0?1-(tt*.48+j*.217)%1:(tt*.48+j*.217)%1,cy=H*(.35+.016*j)
    at((k*1.35-.26)*W,cy)
    g.globalAlpha=.6
    if(j%3===0)path('M-48 0L6 0C27 -1 20 -21 8 -13Q1 -7 8 -6',null,'#fffdf9',2.6)
@@ -157,16 +157,27 @@ function worldDetails(i){
   }
  }
 }
+let lane=null
 function courier(m){
  const i=task.stage<0?0:task.stage,k=stories[i].who
  const tt=reduceMotion?0:clock,d=clock-actorCue.at
  const danger=m.edges.some(e=>e.time>0)
  const exp=danger?'panic':d<.82?actorCue.type:''
- const x=phone?W*.185:Math.max(W*.115,W/2-7.95*S)
+ const side=m.next.x<-1.42?1:m.next.x>1.42?-1:0
+ if(!lane||mode==='ready'||m.tick<2)lane={side:side||-1,x:side===1?.815:.185,t:clock}
+ // The pilot crosses high above the tray while the next parcel is still being packed.
+ if(side&&side!==lane.side&&m.tick>5){
+   lane={side,x:lane.x,t:clock}
+ }
+ const fly=reduceMotion?1:clamp((clock-lane.t)/.54,0,1)
+ const goal=lane.side===1?.815:.185
+ const px=mix(lane.x,goal,fly*fly*(3-2*fly))
+ if(fly===1)lane.x=goal
+ const x=phone?W*px:Math.max(W*.115,W/2-7.95*S)
  const y=H*(phone?.300:W/H<1.5?.22:.29)
  const sc=phone?Math.min(W/772,H/1400):Math.min(W/1270,H/804)
  const kick=d<.7&&!reduceMotion?Math.max(0,Math.sin(d*9))*sc:0
- at(x,y+5*Math.sin(tt*2.5)-14*kick)
+ at(x,y+5*Math.sin(tt*2.5)-14*kick,phone&&lane.side===1?-1:1,0,1)
  const u=reduceMotion||danger?0:clamp((clock-rollAt)/.81,0,1)
  if(u>0&&u<1)for(let n=0;n<6;n++){
    const a=(u+.13*n)*T
@@ -195,7 +206,7 @@ function runTheatre(){
   if(n===0){sound.rustle(3800,.32,.24);sound.note(150,620,.21,.45)}
   if(n===1){sound.say(stories[i].who,i===1?'sneeze':'hey',true);sound.note(550,1210,.12,.43)}
   if(n===2){sound.stamp();sound.rustle(3900,.22,.59);buzz(27)}
-  if(n===3){sound.say(stories[i].who,['bruh','purr','gasp'][i],true);if(i===2)for(let j=0;j<3;j++)sound.note(330+j*151,700+j*220,.21,.14,j*.15)}
+  if(n===3){sound.say(stories[i].who,['bruh','purr','gasp','laugh','hey','bruh','whistle','gasp','purr','yes','oh','laugh'][i],true);if(i===2)for(let j=0;j<3;j++)sound.note(330+j*151,700+j*220,.21,.14,j*.15)}
   if(n===4){for(const [j,f] of (task.gold&&mode==='won'?[392,494,587,784,987,1175,1319,1568]:[392,494,587,784,987,1175]).entries())sound.note(f,f*1.008,.176,.52,j*.071,'triangle')}
   if(n===5){sound.say(stories[i].who,i===2?'oh':'laugh',true);lab.event('gag',i+1,mode==='encore'?'replay':'first')}
  }
@@ -221,7 +232,8 @@ function theatre(){
   const x=-55-drift*133,y=4+((n*.427)%1-.5)*85
   line(x,y,x+12+8*Math.sin(n),y,'#ffffecc2',2.6)
  }
- plane(12,fp,1.24,story.who,exp,roll+.04*Math.sin(phi*2.17),t<1?7:0,t)
+ plane(12,fp,1.24,story.who,exp,roll+.04*Math.sin(phi*2.17),t<1?7:0,i<3?t:-1)
+ if(i>=3)comicProps(i,t)
  if(t<1.07){
   const u=clamp((t-.18)/.89,0,1)
   const fly=1-u
@@ -269,6 +281,7 @@ function stampIcon(x,y,k,on,progress,scale=1){
  end()
 }
 function job(m,c){
+ if(task.stage>=3)return musicJob(m)
  const i=task.stage,a=m.edges.find(e=>e.time>0)
  const open=i===0&&!m.picked,wind=i===1&&!m.defences
  const u=c?c.b.getPosition().x:null
@@ -338,6 +351,7 @@ function mailTop(m,j){
  at(W/2,phone?H*.158:H*.112,sc)
  rect(-172,-40,344,86,24,'#5ca3ac',ink,2.5)
  rect(-172,-44,344,86,24,'#fffdf2',ink,2.4)
+ if(i>=3){playCue(m,j);end();return}
  text(stories[i].place,-151,-24,14,toneColors[i],'left')
  text(title,-151,1,20,ink,'left')
  text(task.done.length+' / '+def.count+' pul',-151,24,14,'#397183','left')
@@ -369,7 +383,7 @@ function guidance(m,j){
  const sc=wide?Math.min(H/460,W/840,1.15):Math.min(W/386,H/735,1.36)
  let y=wide?H*.893:Math.max(Y+S*2.7,H*.742)
  const since=banner?clock-banner.time:100
- const celebrate=!a&&since<.82
+ const celebrate=!a&&since<.82&&i<3
  const title=celebrate&&i!==1?'Son anda!   +25':i<0&&!a&&m.chain>1?'Kombo   ×'+m.chain:advice
  const progress=a?clamp(1-a.time/WARNING,0,1):i<0&&m.chain>1?clamp(1-(m.tick-m.lastMerge)/159,0,1):f
  if(i>=0||a||celebrate||mode==='ready'||m.chain>1){
@@ -394,7 +408,8 @@ function guidance(m,j){
   end()
  }
  if(wide){
-  if(aim!=null){
+  if(j.dual){for(const k of [-1,1])musicNote(W/2+k*2.08*S,Y+1.09*S,S/31,'#fee66a')}
+  else if(aim!=null){
     const x=W/2+aim*S,y=Y+1.12*S,d=(aim-m.p)*S
     if(Math.abs(d)>.83*S){
       if(open)letter(x,y,Math.min(.78,S/59),-.12)
@@ -412,10 +427,17 @@ function guidance(m,j){
  rect(-w*.335,-6,w*.67,9,4,'#a5cfcd')
  if(i===2&&!a)for(let k=-22;k<=22;k+=6)line(k,-5,k+3,1,'#638091',2)
  const x=m.target/RANGE*w*.318
- if(aim!=null){
+ if(j.dual){
+  for(const k of [-1,1]){
+    const center=k*2.08/RANGE*w*.318
+    dot(center,-2,b*.33,k<0?'#ffd976':'#85edc9',ink,2)
+    musicNote(center,-2,b/68,'#fffdf1',.23*k)
+  }
+ }else if(aim!=null){
   const dst=aim/RANGE*w*.318,dir=Math.sign(dst-x),pulse=reduceMotion?0:Math.sin(clock*6)*1.25
   const rad=b*.33+pulse
   rect(dst-rad,-b*.41,2*rad,b*.78,rad*.86,a?'#ff9174':open?'#ffdc62':'#6addac',a?'#c2393a':'#197f76',2.6)
+  if(i>=3&&!a&&Math.abs(x-dst)>23)musicNote(dst,-2,b/68,white)
   if(open&&Math.abs(x-dst)>18)letter(dst,-4,b*.0098,-.08)
   const width=Math.abs(dst-x)-b*.82
   const count=Math.floor(width/17)
@@ -425,7 +447,8 @@ function guidance(m,j){
  dot(x,2,rr,'#337289',ink,2);dot(x,-2,rr,grad(-rr,rr,'#8effeb','#0dcbb4','#089fa9'),ink,2.4)
  star(x,-2,rr*.62,'#ffdf67','#98522a',1.8,-m.p*.04)
  end()
- const sub=a?(task.done.length?'İlk pulun güvende':m.rehearsed?'Bir şans daha! Hedefte dur.':'Kırmızı bölgede dur'):i===0?(open?'Zarf solda seni bekliyor':'Halka dolunca mektup yola çıkar'):i===1&&!m.defences?'Rüzgârda oku izle':i===2&&m.tick<m.quietUntil?'Tepsi sakinleşti. Şimdi pul bas!':i===2&&task.done.length?'Farklı bir dost seç':''
+ if(i>=3&&!a){songFeedback(m,j);return}
+ const sub=a?(i===2&&task.done.length?'İlk pulun güvende':m.rehearsed?'Bir şans daha! Hedefte dur.':'Kırmızı bölgede dur'):i===0?(open?'Zarf solda seni bekliyor':'Halka dolunca mektup yola çıkar'):i===1&&!m.defences?'Rüzgârda oku izle':i===2&&m.tick<m.quietUntil?'Tepsi sakinleşti. Şimdi pul bas!':i===2&&task.done.length?'Farklı bir dost seç':''
  if(sub)text(sub,W/2,H*.945,Math.min(W*.039,15.5),'#174960')
 }
 function hud(m){
@@ -441,6 +464,7 @@ function hud(m){
    const x=mix(W/2+S*fly.x,W/2+target*uiScale,ease(u))+Math.sin(u*Math.PI)*W*.12
    const y=mix(Y+34,destY,ease(u))
    if(fly.k===-1)letter(x,y,.8+Math.sin(u*Math.PI)*.28,u*T)
+   else if(task.stage>=3)musicNote(x,y,1.6-.61*u,'#ffe971',u*T)
    else stampIcon(x,y,fly.k,true,1,.6+.5*u)
  }
 }
