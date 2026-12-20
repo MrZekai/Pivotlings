@@ -10,7 +10,12 @@ function finish(p,f,l,w){
  if(f){g.fillStyle=f;g.fill(p)}
  if(l){g.strokeStyle=l;g.lineWidth=w;g.stroke(p)}
 }
-function path(d,f,l,w=1){finish(new Path2D(d),f,l,w)}
+const paths=new Map()
+function path(d,f,l,w=1){
+ let p=paths.get(d)
+ if(!p){p=new Path2D(d);if(paths.size<320&&d.length<270&&!d.includes('.0000'))paths.set(d,p)}
+ finish(p,f,l,w)
+}
 function e(x,y,a,b,f,l,w=1,rot=0){
  const p=new Path2D();p.ellipse(x,y,a,b,rot,0,T);finish(p,f,l,w)
 }
@@ -47,8 +52,11 @@ function star(x,y,r,f,l,w=1,rot=0){
 }
 function makeLayer(w,h,d,fn){
  const off=document.createElement('canvas'), old=g
- off.width=Math.ceil(w*d);off.height=Math.ceil(h*d);g=off.getContext('2d')
- g.scale(d,d);g.lineJoin=g.lineCap='round';fn();g=old;return off
+ off.width=Math.max(1,Math.ceil(w*d));off.height=Math.max(1,Math.ceil(h*d))
+ try{
+   g=off.getContext('2d');g.scale(d,d);g.lineJoin=g.lineCap='round';fn()
+   return off
+ }finally{g=old}
 }
 function cloud(x,y,s,opacity,flip=1){
  at(x,y,s*flip,0,s);g.globalAlpha*=opacity

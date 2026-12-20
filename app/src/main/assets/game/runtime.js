@@ -64,7 +64,7 @@ function notify(e,z){
    }
    pops.push({x:z.x,y:z.y-.55,t:clock,pts,txt:'+'+pts,n:z.chain})
    shake=.024+z.chain*.009
-   for(let j=0;j<(22+z.chain*2);j++){
+   for(let j=0;j<([22,13,7][quality]+z.chain*2);j++){
      const a=T*(j+Math.random()*.7)/25,v=1.6+Math.random()*4.6
      particles.push({x:z.x,y:z.y,dx:Math.sin(a)*v,dy:Math.cos(a)*v-1.6,
        t:clock,life:.46+.46*Math.random(),r:.038+Math.random()*.097,
@@ -85,15 +85,31 @@ function notify(e,z){
 }
 const safeRegion=document.getElementById('safe')
 let insetX=0,insetY=0,cachedIsland=-5
-function resize(){
+// Only drawing density and cosmetic detail change. Simulation, touch coordinates and replay sampling stay fixed.
+let quality=0,frameBudget=[]
+function trackCost(ms){
+ if(mode!=='playing'||!phone||ms<1||ms>=500||ads.background)return
+ frameBudget.push(ms)
+ if(frameBudget.length<36)return
+ const elapsed=frameBudget.reduce((a,b)=>a+b,0)
+ const slow=frameBudget.filter(v=>v>35).length
+ const rate=36000/elapsed
+ frameBudget=[]
+ if(quality<2&&(slow>=10||rate<29)){
+   quality++
+   lab.event('quality',quality,rate,slow)
+   resize(true)
+ }
+}
+function resize(force=false){
  const box=safeRegion.getBoundingClientRect()
- if(box.width<1||box.height<1)return
- if(W===box.width&&H===box.height&&insetX===box.left&&insetY===box.top&&
+ if(box.width<1||box.height<1||innerWidth<1||innerHeight<1)return
+ if(force!==true&&sky?.width&&sky?.height&&W===box.width&&H===box.height&&insetX===box.left&&insetY===box.top&&
     canvas.width===Math.round(innerWidth*dpr)&&canvas.height===Math.round(innerHeight*dpr))return
  insetX=box.left;insetY=box.top
  W=box.width;H=box.height;phone=W/H<.93
- if(drag||anchor)release()
- dpr=Math.min(devicePixelRatio||1,2.25,Math.sqrt(2300000/(innerWidth*innerHeight)))
+ if(force!==true&&(drag||anchor))release()
+ dpr=Math.min(devicePixelRatio||1,phone?[1.75,1.35,1][quality]:2,Math.sqrt(1800000/(innerWidth*innerHeight)))
  canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr)
  baseS=S=Math.min(W/(phone?13.30:13.97),H/10.25)
  Y=H*(phone?.564:.60)
@@ -101,7 +117,7 @@ function resize(){
  g=screen;g.setTransform(dpr,0,0,dpr,dpr*insetX,dpr*insetY)
  g.lineCap=g.lineJoin='round'
  cachedIsland=currentIsland();sky=makeLayer(W,H,dpr,backdrop)
- if(run){camera();render();lab.event('viewport',W,H,dpr)}
+ if(run){if(force!==true)camera();else{S=baseS*zoom;Y=H*(phone?.564:.60)+1.93*(baseS-S)}render();lab.event('viewport',W,H,dpr)}
 }
 function burst(){
  for(const p of particles){
@@ -126,6 +142,7 @@ function burst(){
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 function render(){
+ if(!W||!H||!canvas.width||!canvas.height||!sky?.width||!sky?.height)return
  hits=[]
  const island=currentIsland()
  if(cachedIsland!==island){cachedIsland=island;sky=makeLayer(W,H,dpr,backdrop)}
@@ -133,7 +150,7 @@ function render(){
  worldDetails(island)
  if(sceneMode()&&(mode==='encore'||clock>=showAt)){theatre();return}
  if(['playing','ready','paused','over','won'].includes(mode))courier(run)
- for(let i=0;i<8;i++){
+ for(let i=0;i<(quality===2?0:8);i++){
    const x=(.065+((i*.382+.18)%1)*.86)*W,y=(.243+.273*((i*.621)%1))*H
    shine(x,y,(Math.sin(i+clock*2.7)*3.1+4)*Math.max(.7,U),'#fffdf4dc')
  }
@@ -154,6 +171,7 @@ function release(){
 
 
 function clearEffects(){
+ reel.reset();frameBudget=[]
  rollAt=-10;stampBurst=null;actorCue={at:-5,type:''};lastCue=-10
  banner=null;shake=0;spike=0;particles=[];pops=[];lastMark=-3;high=false;prev=performance.now();lag=0;lab.lastP=null
 }
@@ -230,6 +248,7 @@ function finishRun(win){
    }
    showAt=clock+(reduceMotion?0:.57);showStep=-1
  }
+ reel.done(win)
  reportAttempt(win?'won':'fell')
  lab.event('finish',win?'won':'fell',run.score,run.merges,run.saves,run.bestChain,+assisted,seconds)
  commit();page(win?'won':'over');if(win)runTheatre()
@@ -283,7 +302,7 @@ function pause(automatic=false){
  if((mode!=='playing'&&mode!=='ready')||run.lost)return
  resumeMode=mode;saveSession()
  lab.event('pause',automatic?'auto':'button')
- sound.mute(true);page('paused')
+ frameBudget=[];sound.mute(true);page('paused')
 }
 function resume(){
  if(mode!=='paused')return
@@ -298,7 +317,9 @@ function stepOnce(){
  }
  lab.trace(run)
  run.step()
- if(run.lost||mode!=='playing')return
+ if(mode!=='playing')return
+ reel.sample(run)
+ if(run.lost)return
  const held=task.held,uid=task.uid
  const got=alignment(run,task)
  if(lab.active){
@@ -453,11 +474,12 @@ let drawn=0
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden)return
+ if(mode==='share'){previewShare(t);prev=t;return}
  if(!sceneMode()&&!['playing','ready','home'].includes(mode)&&t-drawn<100)return
  if(mode==='home'&&t-drawn<31)return
  drawn=t
  const ms=Math.max(0,t-prev);prev=t
- lab.frame(ms)
+ lab.frame(ms);trackCost(ms)
  update(Math.min(ms*.001,.1));render()
 }
 function init(){

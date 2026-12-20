@@ -1,5 +1,5 @@
 /* Offline TestLab v1. Chronological game actions only, no external analytics transport. */
-const version='0.6.0', $=id=>document.getElementById(id)
+const version='0.7.0', $=id=>document.getElementById(id)
 const device=window.Device
 function readJSON(data,fallback){try{return JSON.parse(data)??fallback}catch{return fallback}}
 function localRead(k){try{return localStorage.getItem('pv3.'+k)}catch{return null}}
@@ -159,7 +159,13 @@ const lab={
   const only=type=>sessionRows.filter(row=>row[3]===type)
   const recentErrors=events.filter(row=>row[3]==='error').slice(-5)
   const adEvents=sessionRows.filter(e=>['ads','admode','adCheck','adSkip','adLocal','adStart','adShown','adResult','rewardReady','interReady','banner','rescue','adError'].includes(e[3])).slice(-20)
-  const current={errors:only('error').length,shown:only('adShown').length,local:only('adLocal').length,
+  const perf=only('perf')
+  const frames=perf.reduce((s,r)=>s+r[4],0)
+  const time=perf.reduce((s,r)=>s+(r[5]?r[4]/r[5]:0),0)
+  const speed={frames,fps:time?number(frames/time):null,slow:perf.reduce((s,r)=>s+r[8],0),
+    recent:perf.slice(-4).map(r=>r.slice(4)),density:number(dpr),tiers:only('quality').map(r=>r.slice(4))}
+  const share=sessionRows.filter(e=>['shareOpen','shareStart','shareResult','shareSaved'].includes(e[3])).slice(-12)
+  const current={speed,share,errors:only('error').length,shown:only('adShown').length,local:only('adLocal').length,
     rescues:only('rescue').length,ads:ads.mode,adState:ads.state,completed:profile.breakWins,
     starts:only('start').length,goals:only('goal').length,falls:only('fall').length,
     balance:only('balanceNote').slice(-8),fails:only('fall').slice(-3)}

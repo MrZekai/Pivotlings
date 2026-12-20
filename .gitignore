@@ -17,3 +17,4 @@ secrets.*
 **/Pivotlings-Lab*.json
 **/testlab-export*/
 tests/artifacts/
+__pycache__/

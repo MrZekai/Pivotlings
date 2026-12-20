@@ -157,7 +157,16 @@ function worldDetails(i){
   }
  }
 }
-let lane=null
+let lane=null,courierCache=null
+function flyCourier(sc,k,exp,rotation,kick,look){
+ if(!quality||!phone){plane(0,-14*kick,sc,k,exp,rotation,look);return}
+ const key=k+'-'+exp
+ if(!courierCache||courierCache.key!==key||clock-courierCache.time>.10){
+   const layer=makeLayer(280,218,1,()=>plane(142,125,1,k,exp,0,look))
+   courierCache={key,time:clock,layer}
+ }
+ at(0,-14*kick,sc,rotation);g.drawImage(courierCache.layer,-142,-125);end()
+}
 function courier(m){
  const i=task.stage<0?0:task.stage,k=stories[i].who
  const tt=reduceMotion?0:clock,d=clock-actorCue.at
@@ -183,7 +192,7 @@ function courier(m){
    const a=(u+.13*n)*T
    star(Math.cos(a)*90*sc,Math.sin(a)*67*sc,sc*(6+n),'#ffed50','#b97634',1.2,a)
  }
- plane(0,0,sc,k,exp,(danger?-.14:0)+.07*Math.sin(tt*1.74)+kick*.16+T*u*u*(3-2*u),clamp(m.p*2,-6,6))
+ flyCourier(sc,k,exp,(danger?-.14:0)+.07*Math.sin(tt*1.74)+kick*.16+T*u*u*(3-2*u),0,clamp(m.p*2,-6,6))
  if(mode==='ready'||d<1.1||danger){
   const t=danger?'!':d<.9&&actorCue.type==='joy'?'♥':''
   at(117*sc,-45*sc,sc,.08)

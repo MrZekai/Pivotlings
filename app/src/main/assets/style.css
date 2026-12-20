@@ -145,3 +145,34 @@ button.clean{background:none;border:0;box-shadow:none;padding:6px 8px;min-height
 .breakticket{margin:16px 0;padding:12px 8px 15px;background:#c6f7eb;border:2px dashed #277d80;border-radius:22px}
 .breakticket .medallion{margin:0 auto 6px;height:86px;display:block}
 @media(max-height:625px){.receipt .breakInfo{margin-top:3px;font-size:12px}.receipt .breakInfo+.wide{margin-top:4px}.receipt:has(.breakInfo) .shelf{margin-top:9px}.receipt:has(.breakInfo){max-height:100%;overflow:auto;justify-content:safe center}}
+
+/* Post-flight media studio */
+.receipt .shelf .squareHome{flex:0 0 44px}
+.receipt .shelf .squareHome svg{display:block;margin:auto}
+.shareLink{background:linear-gradient(#b5fff3,#64eed6);box-shadow:0 4px #188693,0 6px var(--ink)}
+.sheet .shareLink{font-size:16px;min-height:43px}
+.sheet.studio{width:min(98%,423px);padding:15px 18px 17px}
+.studio .head{margin-bottom:10px}
+.studio h1{font-size:clamp(20px,6vw,27px)}
+.clipArea{display:flex;justify-content:center}
+.clipArea canvas{border-radius:17px;border:2px solid var(--ink);box-shadow:0 4px #277d80;display:block;width:auto;max-width:100%;height:clamp(180px,44vh,416px);aspect-ratio:9/16}
+.clipTools{margin-top:15px}
+.clipChoice{display:flex;gap:6px}
+.clipChoice button{flex:1;font-size:15px;padding:5px 3px;min-height:43px}
+.clipChoice svg{width:20px}
+.clipChoice .selected{background:#215776;color:#fff;box-shadow:0 4px #1c314c}
+.clipTools .listrow{padding:0;margin:14px 0 0;border:0;font-size:16px}
+.clipTools .listrow button{min-height:38px}
+.clipTools .wide{margin-top:12px;min-height:45px;font-size:17px}
+.clipNote,.dims{font-size:13px;margin:12px auto 0;line-height:1.18}
+.clipTitle{font-size:19px}
+progress{width:80%;accent-color:#00867a;height:15px}
+@media(max-height:720px) and (orientation:portrait){.clipArea canvas{height:clamp(143px,37vh,287px)}.studio .head{margin-bottom:6px}.clipTools .wide{min-height:40px}.clipChoice button{min-height:39px}}
+@media(orientation:landscape){
+ .sheet.studio{width:min(97%,624px);padding:12px 20px 15px}
+ .studioGrid{display:grid;grid-template-columns:2fr 3fr;gap:14px;align-items:center}
+ .clipArea canvas{height:min(60vh,350px,36vw)}
+ .clipTools{margin:0}
+ .studio .head{margin-bottom:6px}
+}
+@media(max-width:374px){.receipt .shelf button:not(.squareHome) svg,.clipChoice svg{display:none}.receipt .shelf .squareHome svg{display:block}}

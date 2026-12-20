@@ -2,6 +2,24 @@
 const dictionary=new Map((`B U L U T   P O S T A S I|S K Y   M A I L
 BULUT POSTASI|SKY MAIL
 Geri|Back
+Paylaş|Share
+Uçuşunu paylaş|Share your flight
+Uçuşumu paylaş|Share my flight
+Kartımı paylaş|Share my postcard
+Uçuş önizlemesi|Flight preview
+Fotoğraf|Photo
+Videoyu paylaş|Share video
+Fotoğrafı paylaş|Share photo
+Telefona kaydet|Save to phone
+Klip müziği|Clip music
+İptal|Cancel
+Video hazırlanıyor|Making your video
+Fotoğraf hazırlanıyor|Making your photo
+Paylaşacağın uygulamayı sen seçersin.|You choose which app to share with.
+Video oluşturulamadı. Fotoğrafı dene.|Video unavailable. Try a photo.
+Fotoğraf oluşturulamadı|Could not create photo
+Dosya kaydedildi|File saved
+Android uygulamasında paylaşabilirsin|Sharing is available in the Android app
 Biraz sola|A little left
 Biraz sağa|A little right
 Dengedesin!|Steady!

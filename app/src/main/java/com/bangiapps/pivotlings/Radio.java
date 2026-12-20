@@ -50,8 +50,9 @@ final class Radio {
         app.signal("musicError",String.valueOf(track));
     }
     void play(int n,int volume){
-        if(!visible||n<1||n>12||volume<1){
+        if(!visible||n<1||n>13||volume<1){
             requested=false;sync();
+            if(index==13)release();
             if(audio!=null)audio.abandonAudioFocus(listener);
             focus=false;return;
         }
@@ -61,13 +62,14 @@ final class Radio {
         requested=true;
         if(index==n&&player!=null){sync();return;}
         release();index=n;
-        try(AssetFileDescriptor fd=app.getAssets().openFd(String.format(Locale.US,"radio/%02d.ogg",n))){
+        try(AssetFileDescriptor fd=app.getAssets().openFd(n==13?"encore.m4a":String.format(Locale.US,"radio/%02d.ogg",n))){
             MediaPlayer next=new MediaPlayer();
             player=next;
             next.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             next.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());
-            next.setLooping(true);
+            next.setLooping(n!=13);
+            if(n==13)next.setOnCompletionListener(p->{if(player==p)play(0,0);});
             next.setOnPreparedListener(p->{if(p==player){ready=true;sync();app.signal("musicReady",String.valueOf(n));}});
             next.setOnErrorListener((p,what,extra)->{if(p==player)fail();return true;});
             next.prepareAsync();

@@ -1,6 +1,7 @@
 package com.bangiapps.pivotlings;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.*;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -15,7 +16,7 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 /** Single-origin local game. No remote page can access the Android bridge. */
-public final class GameActivity extends Activity {
+public final class GameActivity extends ComponentActivity {
     private static final String ORIGIN="https://appassets.androidplatform.net/";
     private static final int EXPORT=42;
     private LinearLayout shell;
@@ -23,6 +24,8 @@ public final class GameActivity extends Activity {
     private WebView web;
     private AdTests ads;
     private Radio radio;
+    private FlightShare flights;
+    public static final class FlightFiles extends androidx.core.content.FileProvider {}
     private String pending;
     private boolean destroyed;
     private SharedPreferences prefs;
@@ -64,7 +67,7 @@ public final class GameActivity extends Activity {
         options.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ads=new AdTests(this,banner);
-        radio=new Radio(this);
+        radio=new Radio(this);flights=new FlightShare(this);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest rq){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest rq){
@@ -85,8 +88,9 @@ public final class GameActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(),"Device");
-        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);
+        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){back();}
+        });
         web.loadUrl(ORIGIN+"index.html");
     }
     void immersive(){
@@ -99,19 +103,19 @@ public final class GameActivity extends Activity {
         ui.post(()->{if(!destroyed&&web!=null)web.evaluateJavascript("window.pivotNative&&window.pivotNative("+JSONObject.quote(key)+","+JSONObject.quote(data)+")",null);});
     }
     void back(){signal("back","");}
-    @Override public void onBackPressed(){back();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
     @Override protected void onPause(){
+        if(flights!=null)flights.visible(false);
         if(radio!=null)radio.visible(false);
         if(web!=null){web.evaluateJavascript("window.pivotNative&&window.pivotNative('background','')",null);web.onPause();}
         if(ads!=null)ads.pause();super.onPause();
     }
     @Override protected void onResume(){
-        super.onResume();if(radio!=null)radio.visible(true);if(web!=null){web.onResume();signal("foreground","");}
+        super.onResume();if(flights!=null)flights.visible(true);if(radio!=null)radio.visible(true);if(web!=null){web.onResume();signal("foreground","");}
         if(ads!=null)ads.resume();immersive();
     }
     @Override protected void onDestroy(){
-        destroyed=true;if(radio!=null)radio.close();ui.removeCallbacksAndMessages(null);if(ads!=null)ads.destroy();
+        destroyed=true;if(flights!=null)flights.close();if(radio!=null)radio.close();ui.removeCallbacksAndMessages(null);if(ads!=null)ads.destroy();
         if(web!=null){shell.removeView(web);web.removeJavascriptInterface("Device");web.destroy();web=null;}
         super.onDestroy();
     }
@@ -119,6 +123,11 @@ public final class GameActivity extends Activity {
         super.onConfigurationChanged(c);immersive();signal("rotate",String.valueOf(c.orientation));
     }
     final class Bridge {
+        @JavascriptInterface public void beginShare(int id,boolean video,boolean music,boolean save,String caption){
+            flights.begin(id,video,music,save,caption);
+        }
+        @JavascriptInterface public void shareFrame(int id,int index,String jpg){flights.frame(id,index,jpg);}
+        @JavascriptInterface public void cancelShare(int id){flights.cancel(id);}
         @JavascriptInterface public void track(int index,int volume){ui.post(()->{if(!destroyed&&radio!=null)radio.play(index,volume);});}
         @JavascriptInterface public String info(){
             try {
@@ -172,6 +181,7 @@ public final class GameActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent i){
         super.onActivityResult(request,result,i);
+        if(request==FlightShare.SAVE){flights.saveResult(result,i);return;}
         if(request!=EXPORT)return;
         final String report=pending;pending=null;
         if(result!=RESULT_OK||i==null||i.getData()==null||report==null){signal("export","cancel");return;}

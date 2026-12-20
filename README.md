@@ -1,6 +1,6 @@
 # Pivotlings · Bulut Postası
 
-Android test sürümü 0.6.0 • Sürüm kodu 60 • Türkçe ve İngilizce
+Android test sürümü 0.7.0 • Sürüm kodu 70 • Türkçe ve İngilizce
 
 Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birleşir ve denge değişir. Bir uç kızardığında 1,5 saniyen var. Yıldızı okun gösterdiği tarafa götür ve kısa bir an sabit tut.
 
@@ -19,11 +19,22 @@ Tepsiyi alttan tutan yıldızı kaydır. Aynı renkteki iki dost buluşunca birl
 
 Ana ekranda dört dosttan birine dokun. Oyunda uçağa dokunursan pilot takla atar. Karakter tepkileri ve etkileşimli notalar Web Audio ile üretilir. Android MediaPlayer aynı anda tek bir stereo kaydı paketten okur. İkisini ayarlardan ayrı ayrı kapatabilirsin. Albümdeki teslimat animasyonları tekrar izlenebilir.
 
-0.3.0, 0.4.0 veya 0.5.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.3.0 döneminden kalan kartlar arşivlenir. 0.4.0 teslimatları geçerlidir. Yeni maceraya ilk mektuptan başlanabilir.
+0.3.0, 0.4.0, 0.5.0 veya 0.6.0 kurulumunun üstüne aynı kimlik ve imza ile güncellendiğinde açık etaplar, önceki kartlar ve rekorlar korunur. 0.3.0 döneminden kalan kartlar arşivlenir. 0.4.0 teslimatları geçerlidir. Yeni maceraya ilk mektuptan başlanabilir.
 
 Her etap ücretsiz tekrarlanır. İlk galibiyette tepsi açısı, yıldız ve dostların konumları bir kart olarak saklanır. Sonraki rekorlar karttaki ilk anıyı değiştirmez. Tek bir yarım tur saklanır. Farklı bir tura geçmeden önce onay istenir. Cihazdan uygulama verilerini silmek ilerlemeyi de siler.
 
 Oyun fizik simülasyonunu 60 Hz sabit adımla ilerletir. Görüntü yenileme hızı cihaza bağlıdır. Oyun dosyaları APK içindedir. Güncel Android System WebView veya Chrome gerekir.
+
+## Uçuşunu paylaş
+
+- Teslimat fişinde **Paylaş**, düşüşte **Uçuşumu paylaş**, albümde **Kartımı paylaş** düğmesine dokun. Dikey fotoğraf 1080 × 1920 JPG. Albümde ilk başarılı uçuşun kartı bulunur.
+- Sonuç ekranında **Video** seçildiğinde, son beş saniyeye kadar hareket verisi beş saniyede oynatılır. Son iki saniye sonuç ve bir meydan okuma gösterir. Çok kısa kayıtlar ve eski albüm kartları yalnızca fotoğraf sunar. MP4 720 × 1280, 20 kare/sn, H.264 ve tercihe bağlı AAC kullanır. Video ekranı veya mikrofonu kaydetmez. Konumlar ve sonuçlar oyunun kendi çizimleriyle canlandırılır.
+- **Klip müziği** ilk açılışta ses ayarlarını izler. Özgün yedi saniyelik Encore Postcard önizlemede bir kez çalar. Seçim dışa aktarılan videoyu belirler. [Besteler ve kaynak karşılaştırması](docs/Music.md) ayrı kaydedildi.
+- **Paylaş** Android uygulama seçicisini, **Telefona kaydet** dosya seçicisini açar. Gönderi için hedef uygulamadaki işlemi oyuncu tamamlar. Hedef uygulama açıklamayı atlayabilir. Paylaşım karşılığında ödül verilmez. Mağaza sayfası yayına alındığında `game/share.js` içindeki `STORE_URL` doğrulanmış adresle doldurulur.
+
+100 örneklik hareket tamponu bellektedir. Yeni uçuş başlatılınca sıfırlanır. Dosya ancak dışa aktarma istendiğinde üretilir. Android FileProvider yalnızca uygulama önbelleğindeki flights alanını sunar. Seçilen dosya için geçici okuma izni verilir. Gönderim kopyaları sonraki dışa aktarmada 24 saati geçmişse temizlenir. Kullanıcının seçtiği hedefe kaydedilen dosyalar bu temizliğin dışındadır.
+
+Dikey oyunda çizim yoğunluğu ve görsel ayrıntı, yavaş karelerde iki basamak azaltılabilir. Bu yalnızca açık oturumda geçerlidir. TestLab’de **current.speed** ve **current.share** son açılışı gösterir.
 
 ## Uçuş rotası
 
@@ -49,7 +60,7 @@ TestLab oyun içindeki düğmeleri, sürüklemeleri, fizik adımlarını, birle�
 
 ## Reklam denemeleri
 
-0.6.0 Android Lab, Google’ın örnek reklam kimlikleriyle başlar. TestLab'de Google, Yerel veya Kapalı seçeneklerinden birini seçebilirsin. Son seçim cihazda saklanır. Bağımsız tarayıcı testleri kapalı başlar.
+0.7.0 Android Lab, Google’ın örnek reklam kimlikleriyle başlar. TestLab'de Google, Yerel veya Kapalı seçeneklerinden birini seçebilirsin. Son seçim cihazda saklanır. Bağımsız tarayıcı testleri kapalı başlar.
 
 - Google denemesi internet kullanır. UMP izin denetimi olumlu sonuçlanırsa yalnızca örnek birimler yüklenir. Test profili çocuklara yönelik kısıtlı işleme, G içerik sınırı ve kişiselleştirme kapalı olarak ayarlandı. Android reklam kimliği ve reklam hizmetlerinin kimlik, konu ve ilişkilendirme izinleri çıkarıldı.
 - Google örneği hazır olmadığında ekranda **Yerel prova** yazar. Bu işlem ağ reklamı sayılmaz. Yerel mod da aynı deneme ekranlarını kullanır. Kapalı mod yeni istek göndermez. Oyun içi hareket kayıtları telefonda kalır.

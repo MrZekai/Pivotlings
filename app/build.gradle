@@ -2,13 +2,13 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.bangiapps.pivotlings'
     compileSdk 36
-    androidResources { noCompress += ['ogg'] }
+    androidResources { noCompress += ['ogg', 'm4a'] }
     defaultConfig {
         applicationId 'com.bangiapps.pivotlings'
         minSdk 24
         targetSdk 36
-        versionCode 60
-        versionName '0.6.0'
+        versionCode 70
+        versionName '0.7.0'
     }
     buildTypes {
         debug { applicationIdSuffix '.test' }
@@ -17,6 +17,8 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
+    implementation 'androidx.activity:activity:1.13.0'
+    implementation 'androidx.core:core:1.18.0'
     implementation 'com.google.android.gms:play-services-ads:25.4.0'
     implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }
@@ -29,7 +31,7 @@ def labVersions = rootProject.file('gradle/lab-versions.txt').readLines('UTF-8')
         [(group + ':' + module): version]
     }
 configurations.configureEach { c ->
-    if (c.name in ['debugCompileClasspath', 'debugRuntimeClasspath']) {
+    if (c.name.matches(/debug(AndroidTest|UnitTest)?(Compile|Runtime)Classpath/)) {
         c.resolutionStrategy.eachDependency { dep ->
             def key = dep.requested.group + ':' + dep.requested.name
             if (key == 'androidx.collection:collection') {

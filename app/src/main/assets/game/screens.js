@@ -1,5 +1,8 @@
 /* Menus are accessible DOM controls. Avatars are painted by the game renderer. */
 const icons={
+ share:'M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ photo:'M4 4h16v16H4z M4 16l5-6 5 6 3-3 3 3 M17 8a1 1 0 1 0-2 0 1 1 0 1 0 2 0',
+ video:'M3 6h12v12H3z M15 10l6-4v12l-6-4z',
  music:'M9 17V5l12-3v14 M9 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M21 16a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',pause:'M8 5V19M16 5V19',
  map:'M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2z M9 3v16 M15 5v16',
  loop:'M12 12C9 6 7 6 5 6C0 6 0 18 5 18C10 18 14 6 19 6C24 6 24 18 19 18C16 18 15 16 12 12Z',
@@ -65,11 +68,12 @@ function labUI(){
 function screenHTML(){
  const st=task?.stage??-1,d=stages[st]
  switch(mode){
+ case 'share':return sharePanel()
  case 'map':return routeMenu()
  case 'album':return albumMenu()
  case 'radio':return radioMenu()
  case 'photo':
-   return head('ANI KARTI '+(lastCard+1),sname[stages[lastCard].kind]+' · '+stories[lastCard].place,'album')+'<div class="postcard">'+cardArt(lastCard)+'<b>'+stages[lastCard].name+'</b></div><p>'+(profile.delivered[lastCard]?stories[lastCard].note:'İlk uçuşun hatırası')+'</p>'+strip([[profile.stages[lastCard].best,'Rekor'],[String(profile.stages[lastCard].time).replace('.',',')+' sn',profile.stages[lastCard].assistedOnly?'Yardımlı tur':'En hızlı'],[profile.attempts[lastCard],'Deneme']])+(profile.variants[lastCard]?.length?wide('myTune','Melodimi çal','','music'):'')+(profile.delivered[lastCard]?wide('showGag','Teslimatı izle','go','play'):'')+wide('stage'+lastCard,'Tekrar oyna','aqua','again')+
+   return head('ANI KARTI '+(lastCard+1),sname[stages[lastCard].kind]+' · '+stories[lastCard].place,'album')+'<div class="postcard">'+cardArt(lastCard)+'<b>'+stages[lastCard].name+'</b></div><p>'+(profile.delivered[lastCard]?stories[lastCard].note:'İlk uçuşun hatırası')+'</p>'+strip([[profile.stages[lastCard].best,'Rekor'],[String(profile.stages[lastCard].time).replace('.',',')+' sn',profile.stages[lastCard].assistedOnly?'Yardımlı tur':'En hızlı'],[profile.attempts[lastCard],'Deneme']])+(profile.stages[lastCard].postcard?wide('shareFlight','Kartımı paylaş','aqua','share'):'')+(profile.variants[lastCard]?.length?wide('myTune','Melodimi çal','','music'):'')+(profile.delivered[lastCard]?wide('showGag','Teslimatı izle','go','play'):'')+wide('stage'+lastCard,'Tekrar oyna','aqua','again')+
     (profile.delivered[lastCard]&&profile.archive[lastCard]?'<div class="postcard"><canvas class="memory" data-card="'+lastCard+'" data-old="1" width="540" height="280"></canvas><b>İlk uçuşun · 0.3.0</b></div>':'')
  case 'lab':return labUI()
  case 'settings':
@@ -103,6 +107,7 @@ function screenHTML(){
      (st<0?'<div class="score">'+run.score+'</div>':'<p>'+(st===2&&profile.partial.length?'Kalan pul için farklı bir dost bul.':d.desc)+'</p>')+strip([[run.merges,'Birleşme'],['×'+run.bestChain,'Kombo'],[run.saves,'Kurtarış']])+
      '<p>'+lossHint+'</p>'+wide('again',st<0?'Tekrar oyna':st===2&&profile.partial.length?'Son puldan devam et':'Aynı etabı dene','go','again')+
      (can?wide('reward',adLabel+' · Bir kez kurtar','aqua saveOffer','play')+'<p class="saveHelp">'+help+'</p>':'')+
+     wide('shareFlight','Uçuşumu paylaş','shareLink','share')+
      duo(btn('finishHome','Ana sayfa','clean','home'),btn('lab','TestLab','clean','flask'))
  }
  case 'adWait':
@@ -157,15 +162,16 @@ function receipt(){
   '<div class="results">'+(replay?stages[i].name:run.score+' puan &nbsp; · &nbsp; '+run.merges+' birleşme &nbsp; · &nbsp; ×'+run.bestChain+' kombo')+'</div>'+
   (canBreak()?'<div class="breakInfo">'+(task.breakOffer==='google'?'Sırada test reklamı':'Sırada yerel prova')+'</div>':'')+
   (replay?wide('photo'+i,'Kartıma dön','aqua','album'):next>=0?wide('stage'+next,'Sıradaki uçuş','go','arrow'):wide('album','Albümü gör','go','album'))+
-  duo(btn('reGag','İzle','','again'),btn('home','Ana sayfa','','home'),next<0?btn('radio','Radyo','','music'):btn('album','Albüm','','album'))+'</section>'
+  duo(btn('reGag','İzle','','again'),...(replay?[]:[btn('shareFlight','Paylaş','shareLink','share')]),btn('home','<span aria-label="Ana sayfa">'+pic('home')+'</span>','squareHome'),next<0?btn('radio','Radyo','','music'):btn('album','Albüm','','album'))+'</section>'
 }
 function refresh(keep=false){
  const deck=$('deck'),scroll=keep?deck.querySelector('.screen')?.scrollTop||0:0
  if(sceneMode()){deck.innerHTML=receipt();translateMenu(deck);return}
  const modal=['paused','over','reward','inter','adWait'].includes(mode)
  if(mode==='playing'||mode==='ready'){deck.replaceChildren();return}
- deck.innerHTML=mode==='home'?homeScreen():'<div class="screen '+(modal?'shade':'')+'"><div class="sheet '+(['paused','over'].includes(mode)?'topspace':'')+(mode==='lab'?' lab':'')+'">'+screenHTML()+'</div></div>'
+ deck.innerHTML=mode==='home'?homeScreen():'<div class="screen '+(modal?'shade':'')+'"><div class="sheet '+(['paused','over'].includes(mode)?'topspace':'')+(mode==='lab'?' lab':mode==='share'?' studio':'')+'">'+screenHTML()+'</div></div>'
  translateMenu(deck);paintAvatars()
+ if(mode==='share')previewShare(performance.now(),true)
  if(mode==='licenses')$('credits').textContent=credits
  if(scroll)deck.querySelector('.screen').scrollTop=scroll
 }
@@ -196,7 +202,7 @@ function command(key){
    if(key==='skip'||key==='simulate'&&mode==='reward'||key==='closeInter'&&mode==='inter')finishLocal(key==='simulate')
    return
  }
- if(adControl(key))return
+ if(studioCommand(key)||adControl(key))return
  // Only the main continue button on the victory receipt can open a break.
  if(mode==='won'&&key===(task.stage===stages.length-1?'album':'stage'+(task.stage+1))&&beginAd('inter',key))return
  if(key==='reward'){beginAd('reward');return}
@@ -252,7 +258,8 @@ function command(key){
 }
 function back(){
  if(ads.busy)return
- if(mode==='radio')musicCommand('radioBack')
+ if(mode==='share')exitStudio()
+ else if(mode==='radio')musicCommand('radioBack')
  else if(mode==='lab')page(labBack)
  else if(mode==='home')device?.exit()
  else if(mode==='playing'||mode==='ready')pause()
@@ -266,10 +273,12 @@ function back(){
  else page('home')
 }
 window.pivotNative=(key,value)=>{
+ if(key==='shareNext'||key==='shareEnd'||key==='shareSaved'){shareEvent(key,value);return}
  if(!['adShown','rewardResult','interResult'].includes(key))lab.event(key,value)
  adCallback(key,value)
  if(key==='back')back()
  if(key==='background'){recordPlayer.suspended=true;recordPlayer.sync();pause(true);lab.flush()}
+ if(key==='musicReady'&&+value===13&&mode==='share'&&studio.music&&studio.video)studio.started=performance.now()
  if(key==='musicError')recordPlayer.failure(+value)
  if(key==='foreground'){recordPlayer.suspended=false;recordPlayer.sync();prev=performance.now();lag=0}
  if(key==='copied')toast(value==='ok'?'Rapor kopyalandı':'Raporu dosya olarak al')

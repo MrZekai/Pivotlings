@@ -21,7 +21,9 @@ for(const [n,[place,line,tag,note]] of captions.entries()){
  toneColors.push(colors[chapter(n+3)])
 }
 const plate=new Image()
-plate.onload=()=>{if(typeof render==='function'){cachedIsland=-8;render()}}
+plate.onload=()=>{
+ if(typeof render==='function'&&W>=1&&H>=1&&sky){cachedIsland=-8;render()}
+}
 plate.src='islands.webp'
 function panorama(w,x,y,width,height,opacity=1){
  if(!plate.naturalWidth)return
@@ -30,13 +32,13 @@ function panorama(w,x,y,width,height,opacity=1){
  g.drawImage(plate,0,w*cut+trim,plate.width,cut-trim*2,x,y,width,height);g.restore()
 }
 function paintedSky(i){
- if(!plate.naturalWidth||i<0)return
+ if(!plate.naturalWidth||i<0||W<1||H<1)return
  const w=chapter(i),y=phone?H*.191:0
  const height=phone?Math.min(H*.31,W*.53):H*.575
  const width=Math.max(W,height*2.7)
  const x=-(width-W)*.74
  const layer=document.createElement('canvas'),ctx=layer.getContext('2d')
- layer.width=Math.round(W*dpr);layer.height=Math.round(height*dpr)
+ layer.width=Math.max(1,Math.round(W*dpr));layer.height=Math.max(1,Math.round(height*dpr))
  ctx.setTransform(dpr,0,0,dpr,0,0)
  ctx.drawImage(plate,0,w*384+4,1024,376,x,0,width,height)
  const mask=ctx.createLinearGradient(0,0,0,height)
@@ -49,23 +51,25 @@ function paintedSky(i){
 const recordPlayer={
  n:0,volume:0,playing:-1,bad:0,audio:null,suspended:false,
  set(n,volume){
-   if(!profile.sound||!profile.music||this.suspended||document.hidden||ads.busy){n=volume=0}
+   if((n!==13&&(!profile.sound||!profile.music))||this.suspended||document.hidden||ads.busy){n=volume=0}
    if(this.n===n&&volume===this.volume)return
    this.n=n;this.volume=volume
    if(device?.track){device.track(n,volume);return}
    if(!n){this.audio?.pause();return}
    if(!this.audio||this.audio.id!=='cue'+n){
     this.audio?.pause()
-    const a=this.audio=new Audio('radio/'+String(n).padStart(2,'0')+'.ogg')
-    a.id='cue'+n;a.loop=true;a.preload='auto'
+    const a=this.audio=new Audio(n===13?'encore.m4a':'radio/'+String(n).padStart(2,'0')+'.ogg')
+    a.id='cue'+n;a.loop=n!==13;a.preload='auto'
     a.onerror=()=>{if(a===this.audio)this.failure(n)}
    }
+   if(n===13)this.audio.currentTime=0
    this.audio.volume=volume/100
    if(this.audio.paused)this.audio.play().catch(e=>{if(e.name!=='AbortError'&&n===this.n)this.failure(n)})
  },
  failure(n){this.bad=n;lab.event('musicFallback',n);if(mode==='radio')toast('Parça açılamadı')},
  sync(){
    const i=task.stage<0?profile.recentDisc:task.stage
+   if(mode==='share'&&studio.audition&&studio.music&&studio.video&&!studio.job){this.set(13,46);return}
    if(mode==='radio'&&this.playing>=0){this.set(this.playing+1,77);return}
    if(mode==='ready'||mode==='playing'){
      this.set(i+1,run?.edges.some(e=>e.time>0)?10:mode==='ready'?21:32)

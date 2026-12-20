@@ -1,6 +1,6 @@
 # TestLab raporunu okuma
 
-Test sürümü 0.6.0, olay biçimi 1
+Test sürümü 0.7.0, olay biçimi 1
 
 ## Saklama ve paylaşım
 
@@ -13,6 +13,12 @@ Test sürümü 0.6.0, olay biçimi 1
 Kopyadaki `current` yalnızca güncel açılışa, `stats` tüm saklanan açılışlara bakar. `current.shown` Google örneği, `current.local` yerel prova sayısıdır. `current.completed` cihazda korunan geçiş sayacıdır. `recentErrors` saklanan son beş hatayı ve `adEvents` bu açılışın son 20 reklam olayını verir. Reklam gösterim olayları reklamın içine yapılan hareketleri içermez.
 
 Denge notası tamamlanmadıysa tur özetinde `balance` alanına bak. `peak` en yüksek doluluk, `need` gereken adım sayısıdır. `paused` alarm, `outside` alan dışı, `tilted` fazla eğim ve `fast` fazla hız nedeniyle duran adımları sayar. Bunlar kayıp tur sayısı değildir.
+
+## Performans ve medya
+
+- `current.speed` bu açılışta kaydedilen oyun karelerini özetler. `fps` kare sayısının toplam ölçüm süresine oranı, `slow` 50 ms üstü kare sayısı, `density` son çizim yoğunluğudur. `recent` en son dört performans satırının ölçümlerini verir. `tiers` yalnızca yoğunluk değiştiğinde büyür. `stats.jank` geçmiş oturumları kapsar.
+- `current.share` bu açılıştaki son 12 medya olayını kapsar. Tam akış için dışa aktarılan olayları sırayla oku. `chooser` işletim sisteminin uygulama seçicisine geçişi, `picker` dosya kaydetme seçicisine geçişi gösterir. Bunlar hedef uygulamanın medya aldığını veya bir gönderinin yayımlandığını göstermez. `shareSaved` ile gelen `ok` seçilen dosyanın yazıldığını bildirir.
+- Sosyal dosyada ham test verileri bulunmaz. TestLab hedef uygulamayı, hesabı, paylaşım metnini ve dosya yolunu kaydetmez. Önizleme müziği 13 numaralı geçici ses kaynağıdır. Albümde 12 parça vardır.
 
 ## Sık kullanılan olaylar
 
@@ -27,6 +33,11 @@ Denge notası tamamlanmadıysa tur özetinde `balance` alanına bak. `peak` en y
 | drop, merge, align, goal | Düşüş, birleşme, tamamlanan hizalama ve etap hedefi |
 | warn, balance, save, fall | Tehlike başlangıcı, başarılı dengeleme, puanlı kurtarma ve düşüş |
 | perf | Kare sayısı, ortalama FPS, p95 kare süresi, en uzun kare ve 50 ms üstü kare sayısı |
+| quality | Yeni çizim kademesi, 36 karede FPS ve 35 ms üstü kare sayısı |
+| shareOpen | Etap (0 Sonsuz) ve ilk medya seçimi |
+| shareStart | Medya türü, kaydetme veya gönderme, klip müziği tercihi |
+| shareResult | Medya türü, chooser / picker / cancel / failed ve geçen milisaniye |
+| shareSaved | Dosya yazma sonucu, ok / cancel / failed |
 | pause, resume, restore, abandon | Duraklatma, devam, anlık kayıttan yükleme ve turu bırakma |
 | adCheck, adStart, adShown | Kazanma sayısı ve kalan süre, seçilen kaynak, ardından doğrulanmış Google test ekranı |
 | adLocal, adResult, rescue | Yerel prova, işlem sonucu ve uygulanan tek kurtarma |
