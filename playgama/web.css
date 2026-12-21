@@ -1,0 +1,88 @@
+.lang{z-index:4;font-size:14px}
+#stage, #deck, button{-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cta .words small{line-height:1.1;white-space:normal}
+.bottom button{min-width:0}
+.landing .flightTip{margin:11px 0 2px}
+.landing .landingActions .shelf{margin-top:8px;flex-wrap:nowrap}
+.landingActions .saveHelp{font-size:13px;margin:12px auto 0}
+.landing .landingActions .wide{padding:7px;line-height:1.13}
+.landing .saveOffer{font-size:clamp(15px,4.7vw,18px)}
+.landing .landingActions .shelf button{font-size:14px;min-width:0;gap:4px;padding:4px}
+.landing .shelf svg{width:20px;height:20px}
+.landingReport,.landingActions{min-width:0}
+@media(max-height:650px){
+  .sheet.landing{padding:14px 15px 13px;margin-top:18px}
+  .landing .medallion{height:61px;width:62px;margin:-33px auto 2px}
+  .landing h1{font-size:23px}
+  .landing .ribbon{letter-spacing:1px;margin:0 0 4px}
+  .landing p{font-size:14px;margin:6px 0}
+  .landing .flightTip{margin:10px 0 0}
+  .landing .perf{padding:6px 3px}
+  .landing .perf strong{font-size:19px}
+  .landing .saveHelp{font-size:13px;margin:11px 0 0}
+  .landing .landingActions .wide{min-height:43px;margin-top:13px;font-size:16px}
+}
+@media(min-width:480px) and (max-height:520px){
+  .screen:has(.landing){padding:8px 10px 18px}
+  .sheet.landing{width:min(100%,720px);display:grid;grid-template-columns:1fr 1.05fr;
+    align-items:center;gap:24px;padding:16px 21px;margin:0;border-radius:26px}
+  .landing .landingReport{position:relative}
+  .landing .landingReport:after{content:'';position:absolute;top:10%;height:80%;right:-13px;border-right:2px dashed #d7ae64}
+  .landing .medallion{height:54px;width:48px;margin:0 auto 2px}
+  .landing .score{font-size:26px}
+  .landing .landingActions .wide:first-child{margin-top:0}
+  .landing .landingActions .wide{min-height:45px;padding:6px 4px;font-size:clamp(14px,2.88vw,18px);gap:5px}
+  .landing .landingActions .wide svg{width:19px;height:19px}
+  .landing .landingActions .shelf button{font-size:13px}
+  .landing .flightTip{font-size:13px;line-height:1.18}
+  .landing .ribbon{font-size:11.5px}
+  .landing h1{font-size:21px}
+  .landing .perf small{font-size:11.5px}
+}
+@media(max-height:350px) and (min-width:480px){
+  .sheet.landing{padding:12px 16px}
+  .landing .medallion{height:46px;width:43px}
+  .landingReport p{line-height:1.18}
+  .landing .perf{padding:4px 2px}
+}
+@media(max-height:490px) and (max-width:479px){
+  .sheet.landing{margin:0;padding:13px}
+  .landing .medallion{display:none}
+  .landing .landingReport .ribbon+h1+p,.landing .perf{display:none}
+  .landing .landingActions .wide{min-height:40px;margin-top:10px}
+  .landing .flightTip{margin-top:4px}
+}
+.receipt .duetStart{gap:12px;line-height:1.03;min-width:0;padding:5px 8px}
+.duetStart strong,.duetStart small{display:block}
+.duetStart small{font-size:12px;margin-top:2px;color:#684119}
+.duetStart .duetStar{display:grid;place-items:center;animation:beatStar 1.6s ease-in-out infinite}
+.duetStar svg{fill:#fff6a4;stroke:#8d4616;width:28px;height:28px}
+@keyframes beatStar{0%,100%{transform:translateX(-4px) rotate(-13deg)}50%{transform:translateX(5px) rotate(13deg) scale(1.09)}}
+@media(max-height:650px){
+  .receipt .duetStart{padding:4px;min-height:47px;font-size:17px}
+  .duetStart small{font-size:11.8px}
+}
+@media(prefers-reduced-motion:reduce){.duetStart .duetStar{animation:none}}
+@media(min-aspect-ratio:29/25) and (max-width:729px){
+  .receipt .shelf{gap:5px}
+  .receipt .shelf button{font-size:clamp(12px,2.4vw,14px);padding:4px 0;min-width:0}
+  .receipt .shelf .squareHome{flex-basis:40px}
+  .receipt .shelf button:not(.squareHome) svg{display:none}
+  .receipt .results{font-size:clamp(12px,2.1vw,14px)}
+  .receipt h1{font-size:clamp(17px,3.55vw,22px)}
+  .receipt .duetStart{gap:6px}
+}
+@media(min-aspect-ratio:29/25) and (max-width:510px){
+  .receipt{right:2%;width:46%}
+  .receipt .shelf{gap:4px}
+  .receipt .ribbon{letter-spacing:.25px}
+}
+#deck[inert]{pointer-events:none}
+@media(min-aspect-ratio:6/5) and (max-height:450px){
+  .home{gap:9px;width:40%;right:4%}
+  .home .cta{min-height:54px;padding:5px 8px;gap:7px}
+  .home .round{width:37px;height:37px;flex-shrink:0}
+  .home .cta small{font-size:11px}
+  .bottom button{font-size:11px;padding:4px 1px}
+}

@@ -1,0 +1,10 @@
+{
+  "advertisement": {
+    "interstitial": { "placements": [{"id":"next_flight"},{"id":"endless_retry"}] },
+    "rewarded": { "placements": [{"id":"rescue"}] }
+  },
+  "social": { "shares": [
+    {"id":"score","text":"Slide the star, save the crew! Can you beat my score in Pivotlings?"},
+    {"id":"skor","text":"Yıldızı kaydır, ekibi kurtar! Pivotlings’te rekorumu geçebilir misin?"}
+  ] }
+}
