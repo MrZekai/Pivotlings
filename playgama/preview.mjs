@@ -24,7 +24,7 @@ function preview(){
       async set(ids,values){ids.forEach((id,i)=>localStorage.setItem(prefix+id,values[i]))}}
   }
 }
-const code=read('pivotlings.js').replace("plate.src='islands.webp'","plate.src=artUri")
+const code=read('pivotlings.js')
   .replace("fetch('audio/'+key+'.mp3')","fetch(offlineClips[key])")
   .replace("new Audio('audio/song'+n+'.mp3')","new Audio(offlineClips['song'+n])")
 const assets={artUri:uri('islands.webp','image/webp'),offlineClips:clips,offlineStyle:text(css,'text/css'),
@@ -35,6 +35,6 @@ const inline='('+preview.toString()+')();\nObject.assign(window,'+JSON.stringify
 const page=read('index.html').replace(/<script src="https:.*?<\/script>/,'')
   .replace('<title>Pivotlings</title>','<title>Pivotlings • Çevrimdışı önizleme</title>')
   .replace('<script src="boot.js"></script>',()=>'<script>'+inline+'</script>')
-const destination=resolve(process.argv[2]||join(dir,'../Pivotlings-0.8.0.html'))
+const destination=resolve(process.argv[2]||join(dir,'../Pivotlings-0.8.1.html'))
 fs.writeFileSync(destination,page)
 console.log(destination,fs.statSync(destination).size)

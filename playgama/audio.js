@@ -2,13 +2,27 @@
    the radio follow one master mute, including host and ad transitions. */
 const sfxNames='tap bump drop bell merge safe alarm fall stamp rustle roll win hey oh purr laugh whistle gasp sneeze bruh yes'.split(' ')
 const samples=new Map()
-async function loadSounds(){
-  const raw=await Promise.all(sfxNames.map(async key=>{
-    const f=await fetch('audio/'+key+'.mp3')
-    if(!f.ok)throw Error('audio')
-    return [key,await f.arrayBuffer()]
-  }))
-  for(const [key,bytes] of raw)samples.set(key,bytes)
+function loadSounds(){
+  // Effects are independent. A late file may arrive after the first gesture.
+  for(const key of sfxNames)loadEffect(key)
+}
+async function loadEffect(key){
+  for(let attempt=0;attempt<2&&flightWeb.started;attempt++){
+    try{
+      const f=await fetch('audio/'+key+'.mp3')
+      if(!f.ok){
+        if(f.status===404)return
+        throw Error('audio')
+      }
+      const bytes=await f.arrayBuffer()
+      if(!flightWeb.started)return
+      if(sound.ctx)sound.decode(key,bytes)
+      else samples.set(key,bytes)
+      return
+    }catch{
+      if(!attempt)await new Promise(resolve=>setTimeout(resolve,750))
+    }
+  }
 }
 class Sound {
   enabled=true
@@ -16,6 +30,12 @@ class Sound {
   bank=new Map()
   lastTap=-1
   get silent(){return !this.enabled||flightWeb.blocked||flightWeb.muted||ads.busy}
+  async decode(name,bytes){
+    try{
+      const clip=await this.ctx.decodeAudioData(bytes)
+      if(flightWeb.started)this.bank.set(name,clip)
+    }catch{} // A corrupt clip must not mute the others.
+  }
   unlock(){
     if(!this.enabled||flightWeb.blocked)return
     if(!this.ctx){
@@ -26,7 +46,8 @@ class Sound {
         this.bus=c.createGain()
         this.bus.connect(c.destination)
         this.sync()
-        for(const [name,bytes] of samples)c.decodeAudioData(bytes.slice(0)).then(b=>this.bank.set(name,b)).catch(()=>{})
+        for(const [name,bytes] of samples)this.decode(name,bytes)
+        samples.clear()
       }catch{return}
     }
     if(this.ctx?.state==='suspended')this.ctx.resume().catch(()=>{})

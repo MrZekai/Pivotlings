@@ -10,6 +10,7 @@ function homeScreen(){
     n===0?say('Yıldızı kaydır, mektubu ulaştır','Slide the star, deliver the mail'):say('Etap ','Flight ')+(n+1)+' · '+localized(stages[n].name)
   const cta=(cmd,title,sub,ico,cls)=>btn(cmd,'<span class="round">'+pic(ico)+'</span><span class="words">'+title+'<small>'+sub+'</small></span>'+btnArrow,'cta '+cls)
   return btn('language',say('English','Türkçe'),'lang')+
+    '<span class="buildLabel">v'+version.split('-')[0]+'</span>'+
     '<div class="home">'+cta(main,label,sub,'play','go')+
     cta('endless','Sonsuz','Rekor '+profile.best+' · Kombo ×'+profile.combo,'loop','aqua')+
     '<div class="bottom">'+btn('map',say('Rotalar','Routes'),'','map')+
@@ -18,7 +19,7 @@ function homeScreen(){
 }
 function optionsWeb(){
   const controls=flightWeb.touch?say('Tek parmakla sürükle','Drag with one finger'):say('Fare, A / D veya ok tuşları','Mouse, A / D or arrow keys')
-  return head('PIVOTLINGS','Ayarlar')+
+  return head('PIVOTLINGS  v'+version.split('-')[0],'Ayarlar')+
     row('Language / Dil','Türkçe · English',btn('language',say('English','Türkçe')))+
     row('Sesler','Tüm sesler için ana düğme',toggle('sound',profile.sound))+
     row(say('Pilot efektleri','Pilot effects'),say('Pilotun müzikli tepkileri','Musical reactions'),toggle('voices',profile.voices))+

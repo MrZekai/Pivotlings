@@ -81,11 +81,13 @@ function runtime(){
   s=change(s," if(e==='save'){lab.event"," if(e==='save'){opening.save();lab.event")
   s=edit(s,'startAdTest()', ' document.fonts.ready.', 'bindAds()\n')
   s=edit(s,'\ninit()',null)
+  s=change(s,'function frame(t){','function frame(t){\n if(!flightWeb.started)return')
+  s=change(s,'document.fonts.ready.then(()=>{if(run)render()})','document.fonts.ready.then(()=>{if(flightWeb.started&&run)render()})')
   s=change(s,'if(!W||!H||!canvas.width','if(!run||!W||!H||!canvas.width')
   return s
 }
 let screens=change(menus(),"reportAttempt('suspended');",'')
-const tour=edit(game('tour'),'const recordPlayer=','let zonePage=')
+const tour=edit(edit(game('tour'),'const recordPlayer=','let zonePage='),'const plate=new Image()', 'function panorama(', 'const plate=flightWeb.art\n')
 let post=change(game('post'),' if(wide){\n  if(j.dual)'," if(wide||!flightWeb.touch){\n  if(j.dual)")
 post=change(post,'if(i===2)for(let j=0;j<3;j++)sound.note(330+j*151,700+j*220,.21,.14,j*.15)',"if(i===2)missedNote()")
 post=change(post,'if(n===4){for','if(n===4&&i!==2){for')

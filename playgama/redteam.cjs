@@ -27,6 +27,16 @@ module.exports=async function check(scene,errors){
     const a=await scene(w,h,w===600||w===1024?'desktop':'mobile',lang,true,JSON.stringify({
       version:'0.7.1-web',best:1795,combo:4,language:lang,variants:{3:[1.2,-2.1]},worldBests:[2200,0,0,0]
     })),{p}=a
+    const label=await p.evaluate(()=>{
+      const el=document.querySelector('.buildLabel'),b=el.getBoundingClientRect()
+      return [el.textContent,b.x>=0&&b.y>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,
+        [...document.querySelectorAll('button')].some(btn=>{
+          const r=btn.getBoundingClientRect()
+          return b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top
+        })]
+    })
+    assert.deepEqual(label,['v0.8.1',true,false],tag)
+    if(lang==='tr'&&(w===392||w===740||w===320))await a.shot('home081-'+w)
     const freeze=async()=>{
       await p.evaluate(()=>{window.requestAnimationFrame=()=>1})
       await p.waitForTimeout(70)
@@ -39,7 +49,7 @@ module.exports=async function check(scene,errors){
     })
     assert.deepEqual(intro.slice(0,3),[0,0,0])
     assert.ok(intro[3]<-1.8)
-    assert.deepEqual(intro.slice(4),['0.8.0-web',1795])
+    assert.deepEqual(intro.slice(4),['0.8.1-web',1795])
     if(lang==='tr'&&w===392)await a.shot('preview-tr')
     const outcomes=[]
     await p.evaluate(()=>{bridge.social.isShareSupported=true;bridge.platform.isExternalLinksAllowed=true})
@@ -82,7 +92,7 @@ module.exports=async function check(scene,errors){
     assert.equal(await p.evaluate(()=>calls.filter(v=>v[0]==='inter').length),0)
     await p.waitForFunction(()=>!writes.running,null,{polling:25})
     const saved=JSON.parse(a.persisted())
-    assert.deepEqual([saved.best,saved.worldBests[0],saved.lastLossOffer,saved.version],[1795,2200,true,'0.8.0-web'])
+    assert.deepEqual([saved.best,saved.worldBests[0],saved.lastLossOffer,saved.version],[1795,2200,true,'0.8.1-web'])
     if(w===392){
       await a.open()
       await a.click('stage0');await freeze()

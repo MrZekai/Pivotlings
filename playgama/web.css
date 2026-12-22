@@ -1,4 +1,6 @@
 .lang{z-index:4;font-size:14px}
+.buildLabel{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));padding:3px 8px;background:#fff9e9eb;color:#304669;border:1px solid #30466940;border-radius:20px;font:600 13px/1.1 Fredoka,sans-serif;pointer-events:none}
+@media(min-aspect-ratio:6/5){.buildLabel{top:auto;bottom:max(9px,env(safe-area-inset-bottom))}}
 #stage, #deck, button{-webkit-user-select:none;-webkit-touch-callout:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cta .words small{line-height:1.1;white-space:normal}

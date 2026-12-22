@@ -40,6 +40,8 @@ function commit(){
   sendSave()
 }
 function syncPlatform(){
+  const deck=$('deck')
+  if(!flightWeb.started||!deck)return
   if(flightWeb.blocked){
     release()
     if(mode==='playing')pause(true)
@@ -48,12 +50,12 @@ function syncPlatform(){
   prev=performance.now()
   lag=0
   // An unfocused but visible iframe must be able to receive the next tap.
-  $('deck').inert=flightWeb.paused||document.hidden
+  deck.inert=flightWeb.paused||document.hidden
   sound.sync()
   recordPlayer.sync()
 }
 function wakeFrame(){
-  if(!flightWeb.background||document.hidden||flightWeb.paused)return
+  if(!flightWeb.started||!flightWeb.background||document.hidden||flightWeb.paused)return
   flightWeb.background=false
   syncPlatform()
 }
@@ -64,6 +66,7 @@ for(const type of ['pagehide','pageshow','visibilitychange','blur','focus']){
   const target=type==='visibilitychange'?document:window
   target.addEventListener(type,()=>{
     flightWeb.background=type==='pagehide'||type==='blur'||document.hidden
+    if(!flightWeb.started)return
     syncPlatform()
     if(flightWeb.background)sendSave()
   })
@@ -142,7 +145,7 @@ function beginAd(kind,next){
   return true
 }
 function sendMetric(name,values){
-  try{bridge.analytics?.send(name,values)}catch{}
+  try{bridge.analytics?.send(name,{...values,game_version:version})}catch{}
 }
 // Ephemeral, per Bridge session. A result click is separate from the first input in flight four.
 const duet={
@@ -160,10 +163,13 @@ const duet={
 }
 const lab={
   window:[],activeMs:0,first:0,previous:false,
-  event(name,value){
+  event(name,value,next){
     const level=task.stage+1,info={level:String(level||'endless'),world:level?String(1+Math.floor((level-1)/3)):'endless'}
     const stage={level_id:level||'endless'}
-    if(name==='start'){
+    if(name==='page'&&next==='ready'&&!this.seenReady){
+      this.seenReady=true
+      sendMetric('entry_step',{step:'controls',...stage})
+    }else if(name==='start'){
       bridge.platform.sendMessage('level_started',info)
       this.progress={move:false,merge:false,save:false}
       if(this.lastEnd){

@@ -1,6 +1,7 @@
 /* Nothing in the game starts until the host is ready. */
 const flightWeb = {
-  key:'pivotlings_v1', version:'0.8.0-web', saved:{}, paused:false, muted:false, touch:false, lang:'en',
+  key:'pivotlings_v1', version:'0.8.1-web', saved:{}, paused:false, muted:false, touch:false, lang:'en',
+  phase:'bridge', art:null,
   started:false, storageRead:false, background:document.hidden,
   sync(){ if(this.started) syncPlatform() },
   get blocked(){return this.paused||this.background||document.hidden},
@@ -23,6 +24,7 @@ async function bootPivotlings(){
   bridge.gameVersion=flightWeb.version
   await bridge.initialize()
   const pg=flightWeb
+  pg.phase='assets'
   const report=n=>bridge.setGameLoadingProgress(n)
   report(0)
   pg.lang=String(bridge.platform.language).split(/[-_]/)[0].toLowerCase()==='tr'?'tr':'en'
@@ -34,24 +36,37 @@ async function bootPivotlings(){
   const save=pg.load().catch(()=>{pg.storageRead=false})
   document.body.innerHTML='<div id="safe"></div><canvas id="stage" tabindex="0" role="application"></canvas><main id="deck"></main><output id="toast" aria-live="polite"></output>'
   document.getElementById('deck').inert=true
-  const screenReady=attach('link',{rel:'stylesheet',href:'style.css'}).then(()=>Promise.all([document.fonts.load('600 18px Fredoka'),document.fonts.load('24px Lilita')]))
-  const art=new Image()
-  art.src='islands.webp'
-  await Promise.all([attach('script',{src:'vendor/planck.min.js'}),save,screenReady,art.decode()])
+  const screenReady=attach('link',{rel:'stylesheet',href:'style.css'}).then(()=>{
+    // Let the browser use fallback text if a font is slow or missing.
+    for(const font of ['600 18px Fredoka','24px Lilita'])document.fonts.load(font).catch(()=>{})
+  })
+  pg.art=new Image()
+  pg.art.src='islands.webp'
+  await Promise.all([attach('script',{src:'vendor/planck.min.js'}),save,screenReady,pg.art.decode()])
   report(62)
+  pg.phase='script'
   await attach('script',{src:'pivotlings.js'})
   report(93)
-  await Promise.all([plate.decode(),loadSounds()])
-  pg.started=true
+  pg.phase='screen'
   init()
+  pg.started=true
   syncPlatform()
+  loadSounds()
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-  document.getElementById('deck').inert=pg.paused||document.hidden
+  const deck=document.getElementById('deck')
+  if(!deck)throw Error('Missing menu')
+  deck.inert=pg.paused||document.hidden
   report(100)
   bridge.platform.sendMessage('game_ready')
+  pg.phase='ready'
+  sendMetric('entry_step',{step:'home',returning:profile.runs>0})
   if(!pg.storageRead)toast(profile.language==='tr'?'Kayıt okunamadı. Eski kayıt korunuyor.':'Save unavailable. Previous progress is protected.')
 }
 bootPivotlings().catch(()=>{
+  flightWeb.started=false
+  if(flightWeb.phase!=='bridge'){
+    try{bridge.analytics?.send('boot_issue',{phase:flightWeb.phase,game_version:flightWeb.version})}catch{}
+  }
   const retry=document.createElement('button')
   retry.id='retry'
   retry.textContent=flightWeb.lang==='tr'?'Bağlantıyı kontrol et ve tekrar dene':'Check your connection and try again'

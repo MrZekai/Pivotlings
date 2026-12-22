@@ -66,11 +66,14 @@ async function run(){
     console.log('PASS offline HTML with no HTTP requests, input, audio, restore')
     return
   }
-  async function scene(width,height,device,language,sound=true,saved=null,folder=root){
+  async function scene(width,height,device,language,sound=true,saved=null,folder=root,fault={}){
     let store=saved
     const p=await browser.newPage({viewport:{width,height},hasTouch:device!=='desktop',isMobile:device!=='desktop'})
     p.setDefaultTimeout(4500)
-    p.on('pageerror',err=>{errors.push(err.message);console.error(err.stack?.slice(0,480))})
+    p.on('pageerror',err=>{
+      if(fault.capture){fault.capture.push(err.stack||err.message);return}
+      errors.push(err.message);console.error(err.stack?.slice(0,480))
+    })
     await p.exposeFunction('persist',v=>{store=v})
     await p.route('**/*',route=>{
       const url=route.request().url()
@@ -79,11 +82,17 @@ async function run(){
       assert.ok(url.startsWith(origin))
       const name=url.slice(origin.length)||'index.html'
       assert.ok(!name.includes('..'))
+      if(fault.intercept)return fault.intercept(name,route,path.join(folder,name))
       return route.fulfill({path:path.join(folder,name)})
     })
     async function open(){
       await p.goto(origin)
       await p.waitForFunction(()=>window.calls?.some(c=>c[0]==='game_ready')||document.getElementById('retry'))
+      if(fault.retry){
+        assert.equal(await p.locator('#retry').count(),1)
+        assert.equal(await p.evaluate(()=>calls.some(c=>c[0]==='game_ready')),false)
+        return
+      }
       assert.equal(await p.locator('#retry').count(),0)
       const calls=await p.evaluate(()=>window.calls)
       assert.equal(calls[0][0],'init')
@@ -100,6 +109,10 @@ async function run(){
       return b.left<-.8||b.right>innerWidth+1||b.top<-.8||b.bottom>innerHeight+1||el.scrollWidth>el.clientWidth+3
     }).map(x=>x.dataset.cmd))
     return {p,open,click,shot,state,views,persisted:()=>store}
+  }
+  if(process.env.BOOTCHECK){
+    await require('./boot-test.cjs')(scene,errors,root)
+    return
   }
   if(process.env.REDTEAM){
     await require('./redteam.cjs')(scene,errors)
